@@ -3,7 +3,6 @@ import assert from "node:assert/strict";
 import {
   autoDrive,
   tourDirection,
-  wheelInput,
   advance,
   spawn,
   road,
@@ -65,15 +64,14 @@ test("a wall stops forward travel and allows reversing away", () => {
   assert.ok(c.x < 3);
 });
 
-test("touch steering is proportional and recenters after release", () => {
-  const half = spawn(),
-    full = spawn();
-  const gas = new Set(["w"]);
-  advance(half, gas, 0.5, [], 0.5);
-  advance(full, gas, 0.5, [], 1);
-  assert.ok(half.yaw > Math.PI / 2 && half.yaw < full.yaw);
-  advance(half, gas, 0.5, [], 0);
-  assert.ok(Math.abs(half.turn) < 0.001);
+test("steering buttons turn in opposite directions and release to center", () => {
+  const left = spawn(),
+    right = spawn();
+  advance(left, new Set(["w", "a"]), 0.5, []);
+  advance(right, new Set(["w", "d"]), 0.5, []);
+  assert.ok(left.yaw < Math.PI / 2 && right.yaw > Math.PI / 2);
+  advance(left, new Set(["w"]), 0.5, []);
+  assert.ok(Math.abs(left.turn) < 0.001);
 });
 
 test("auto drive follows either direction, slowing at all six stops", () => {
@@ -90,10 +88,4 @@ test("auto drive follows either direction, slowing at all six stops", () => {
     }
     assert.deepEqual(seen, new Set(destinations));
   }
-});
-test("thumb steering tolerates jitter and gives fine control near center", () => {
-  assert.equal(wheelInput(2, 166), 0);
-  assert.ok(wheelInput(20, 166) < 0.15);
-  assert.equal(wheelInput(80, 166), 1);
-  assert.equal(wheelInput(-80, 166), -1);
 });

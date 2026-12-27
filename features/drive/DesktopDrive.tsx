@@ -10,14 +10,7 @@ import { carSound } from "./carSound";
 import { Megaphone } from "lucide-react";
 import { nightAmount } from "./night";
 import { world } from "./world";
-import {
-  advance,
-  spawn,
-  stops,
-  autoDrive,
-  tourDirection,
-  wheelInput,
-} from "./town";
+import { advance, spawn, stops, autoDrive, tourDirection } from "./town";
 import { directions, type Destination } from "./drive";
 import styles from "./DesktopDrive.module.css";
 
@@ -45,17 +38,6 @@ export default function DesktopDrive({
 }: Props) {
   const [auto, setAuto] = useState(0);
   const audio = useRef<ReturnType<typeof carSound> | null>(null);
-  const wheel = useRef<HTMLDivElement>(null);
-  const steering = useRef(0);
-  const drag = useRef<{ id: number; x: number } | null>(null);
-  function steer(value: number) {
-    steering.current = Math.max(-1, Math.min(1, value));
-    wheel.current?.style.setProperty("--turn", steering.current * 115 + "deg");
-    wheel.current?.setAttribute(
-      "aria-valuenow",
-      String(Math.round(steering.current * 100)),
-    );
-  }
   useEffect(() => {
     if (!driving) return;
     function stop() {
@@ -119,8 +101,6 @@ export default function DesktopDrive({
       near: Destination | undefined;
     const clear = () => {
       held.clear();
-      drag.current = null;
-      steer(0);
       c.v = c.side = c.turn = 0;
       c.brake = c.drift = false;
     };
@@ -144,8 +124,7 @@ export default function DesktopDrive({
           autoDrive(c, auto, dt, scene.solids);
           blocked = Math.abs(c.travel - before) < dt * 0.4 ? blocked + dt : 0;
           if (blocked > 1) setAuto(0);
-          steer(c.turn);
-        } else advance(c, held, dt, scene.solids, steering.current);
+        } else advance(c, held, dt, scene.solids);
         audio.current?.update(
           c,
           Boolean(auto) ||
@@ -215,7 +194,7 @@ export default function DesktopDrive({
     const up = (e: KeyboardEvent) => held.delete(e.key.toLowerCase());
     if (!driving) {
       clear();
-    } else if (!auto && !drag.current) steer(0);
+    }
     tick(last);
     window.addEventListener("focus", resetClock);
     document.addEventListener("visibilitychange", resetClock);
@@ -272,8 +251,6 @@ export default function DesktopDrive({
                 aria-pressed={Boolean(auto)}
                 onClick={(e) => {
                   keys.current.clear();
-                  drag.current = null;
-                  steer(0);
                   setAuto(auto ? 0 : tourDirection(car.current));
                   if (e.detail) e.currentTarget.blur();
                 }}
@@ -304,84 +281,9 @@ export default function DesktopDrive({
               <button onClick={() => onDriving(false)}>Exit</button>
             </div>
             <div className={styles.pad}>
-              <div
-                className={styles.wheel}
-                ref={wheel}
-                role="slider"
-                tabIndex={0}
-                aria-label="Steering wheel"
-                aria-valuemin={-100}
-                aria-valuemax={100}
-                aria-valuenow={0}
-                onPointerDown={(e) => {
-                  if (drag.current) return;
-                  setAuto(0);
-                  steer(0);
-                  const el = e.currentTarget;
-                  el.setPointerCapture(e.pointerId);
-                  drag.current = { id: e.pointerId, x: e.clientX };
-                }}
-                onPointerMove={(e) => {
-                  if (e.pointerId === drag.current?.id)
-                    steer(
-                      wheelInput(
-                        e.clientX - drag.current.x,
-                        e.currentTarget.clientWidth,
-                      ),
-                    );
-                }}
-                onLostPointerCapture={(e) => {
-                  if (drag.current?.id === e.pointerId) {
-                    drag.current = null;
-                    steer(0);
-                  }
-                }}
-                onKeyDown={(e) => {
-                  if (e.key === "ArrowLeft" || e.key === "ArrowRight") {
-                    e.preventDefault();
-                    setAuto(0);
-                    steer(e.key === "ArrowLeft" ? -1 : 1);
-                  }
-                }}
-                onKeyUp={(e) => {
-                  if (e.key === "ArrowLeft" || e.key === "ArrowRight") steer(0);
-                }}
-                onBlur={() => {
-                  if (!drag.current) steer(0);
-                }}
-              >
-                <svg viewBox="0 0 100 100" aria-hidden>
-                  <circle
-                    cx="50"
-                    cy="50"
-                    r="43"
-                    fill="#142629aa"
-                    stroke="#16272a"
-                    strokeWidth="12"
-                  />
-                  <circle
-                    cx="50"
-                    cy="50"
-                    r="43"
-                    fill="none"
-                    stroke="#ffffff65"
-                    strokeWidth="1.5"
-                  />
-                  <path
-                    d="M9 40L41 44H59L91 40V49L64 56L56 65V92H44V65L36 56L9 49Z"
-                    fill="#dbe4df"
-                  />
-                  <circle
-                    cx="50"
-                    cy="50"
-                    r="17"
-                    fill="#253638"
-                    stroke="#142629"
-                    strokeWidth="3"
-                  />
-                  <circle cx="50" cy="50" r="6" fill="#ffce51" />
-                  <path d="M46 7H54" stroke="#ffce51" strokeWidth="11" />
-                </svg>
+              <div>
+                {pad("a", "Steer left", "←")}
+                {pad("d", "Steer right", "→")}
               </div>
               <div>
                 {pad(" ", "Handbrake", "Ⅱ")}

@@ -120,12 +120,12 @@ export function advance(
   keys: Set<string>,
   dt: number,
   solids: Solid[],
-  wheel = 0,
+  autoSteer = 0,
   speedLimit = 20,
 ) {
   const press = (key: string, arrow: string) =>
     Number(keys.has(key) || keys.has("arrow" + arrow));
-  const steer = wheel || press("d", "right") - press("a", "left"),
+  const steer = autoSteer || press("d", "right") - press("a", "left"),
     gas = press("w", "up") - press("s", "down");
   while (dt > 0) {
     const t = Math.min(dt, 1 / 100);
@@ -181,15 +181,6 @@ export function advance(
     if (distance < Math.abs(c.v) * t * 0.2) c.v *= Math.exp(-10 * t);
     c.travel += Math.sign(c.v) * distance;
   }
-}
-
-// Leave a small dead zone for thumb jitter and reserve full lock for long swipes.
-export function wheelInput(dx: number, width: number) {
-  const travel = Math.min(
-    1,
-    Math.max(0, (Math.abs(dx) - 3) / (width * 0.47 - 3)),
-  );
-  return Math.sign(dx) * travel * (0.36 + 0.64 * travel);
 }
 
 function nearestSample(c: Car) {
