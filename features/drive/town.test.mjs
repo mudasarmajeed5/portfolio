@@ -53,3 +53,14 @@ test("a wall stops forward travel and allows reversing away", () => {
   advance(c, new Set(["s"]), 0.7, walls);
   assert.ok(c.x < 3);
 });
+
+test("touch steering is proportional and recenters after release", () => {
+  const half = spawn(),
+    full = spawn();
+  const gas = new Set(["w"]);
+  advance(half, gas, 0.5, [], 0.5);
+  advance(full, gas, 0.5, [], 1);
+  assert.ok(half.yaw > Math.PI / 2 && half.yaw < full.yaw);
+  advance(half, gas, 0.5, [], 0);
+  assert.ok(Math.abs(half.turn) < 0.001);
+});

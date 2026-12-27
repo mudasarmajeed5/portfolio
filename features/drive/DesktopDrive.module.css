@@ -113,3 +113,45 @@
 .car:hover {
   outline: 2px solid #ffce51;
 }
+.controls .horn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 38px;
+  min-width: 42px;
+}
+.controls .horn:active {
+  background: #ffce51;
+  color: #192625;
+}
+.pad {
+  align-items: center;
+}
+.pad .wheel {
+  pointer-events: auto;
+  touch-action: none;
+  user-select: none;
+  width: min(32vw, 30vh, 138px);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  filter: drop-shadow(0 4px 5px #10202355);
+}
+.wheel svg {
+  width: 100%;
+  transform: rotate(var(--turn, 0deg));
+  transition: transform 0.16s ease-out;
+}
+.wheel:active svg {
+  transition: none;
+}
+@media (max-width: 380px) {
+  .controls {
+    padding: 4px;
+    gap: 4px;
+    font-size: 12px;
+  }
+  .controls button {
+    padding: 6px 8px;
+  }
+}

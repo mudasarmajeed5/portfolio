@@ -120,10 +120,11 @@ export function advance(
   keys: Set<string>,
   dt: number,
   solids: Solid[],
+  wheel = 0,
 ) {
   const press = (key: string, arrow: string) =>
     Number(keys.has(key) || keys.has("arrow" + arrow));
-  const steer = press("d", "right") - press("a", "left"),
+  const steer = wheel || press("d", "right") - press("a", "left"),
     gas = press("w", "up") - press("s", "down");
   while (dt > 0) {
     const t = Math.min(dt, 1 / 100);

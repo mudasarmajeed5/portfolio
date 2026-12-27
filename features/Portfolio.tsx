@@ -370,6 +370,7 @@ export default function Portfolio({ projects }: { projects: Project[] }) {
   const selected = projects[projectIndex] ?? null;
   const {
     enabled: soundEnabled,
+    getAudio,
     play: playSound,
     toggle: toggleSound,
   } = useDesktopSound();
@@ -1169,6 +1170,8 @@ export default function Portfolio({ projects }: { projects: Project[] }) {
         </div>
         {unlocked && (
           <DesktopDrive
+            getAudio={getAudio}
+            soundEnabled={soundEnabled}
             shortcuts={shortcuts}
             driving={driving}
             onDriving={setDriving}
