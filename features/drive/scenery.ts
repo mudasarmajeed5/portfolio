@@ -1,3 +1,4 @@
+import { streetLights } from "./night";
 import * as T from "three";
 import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
 import {
@@ -326,6 +327,7 @@ export function scenery(scene: T.Scene, focus: T.Vector3) {
     }
   for (const x of [-32, -13])
     for (const z of [-14, -6, -1]) tree(x, z, 2.5, true);
+  const lamps: T.Vector3[] = [];
   for (let i = 0; i < 23; i++) {
     const p = road[i * 13],
       b = road[i * 13 + 1],
@@ -334,7 +336,7 @@ export function scenery(scene: T.Scene, focus: T.Vector3) {
       z = p.z - 5.25 * Math.sin(a);
     if (bay(x, z)) continue;
     put(x, 0, z, 0.16, 3.8, 0.16, iron);
-    put(x, 3.8, z, 0.62, 0.8, 0.62, cream, 4);
+    lamps.push(new T.Vector3(x, 4.2, z));
     put(x, 4.6, z, 0.9, 0.4, 0.9, iron, 2);
   }
   block(30, 14, 9, 0.2);
@@ -407,5 +409,5 @@ export function scenery(scene: T.Scene, focus: T.Vector3) {
     group.castShadow = group.receiveShadow = true;
     scene.add(group);
   });
-  return solids;
+  return { solids, street: streetLights(scene, lamps, ground.material) };
 }

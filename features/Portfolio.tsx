@@ -1170,6 +1170,7 @@ export default function Portfolio({ projects }: { projects: Project[] }) {
         </div>
         {unlocked && (
           <DesktopDrive
+            tour={tour}
             getAudio={getAudio}
             soundEnabled={soundEnabled}
             shortcuts={shortcuts}

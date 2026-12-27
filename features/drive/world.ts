@@ -1,3 +1,4 @@
+import { lighting } from "./night";
 import * as T from "three";
 import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
 import { scenery } from "./scenery";
@@ -14,8 +15,7 @@ export function world(
   renderer.shadowMap.type = T.PCFShadowMap;
   const scene = new T.Scene(),
     camera = new T.OrthographicCamera(-1, 1, 1, -1, 0.1, 500);
-  scene.background = new T.Color("#9bbe78");
-  scene.add(new T.HemisphereLight(0xfffaff, 0xbdc69a, 1.75));
+
   const sun = new T.DirectionalLight(0xffedd0, 2.15);
   sun.position.set(-45, 75, 38);
   sun.castShadow = true;
@@ -34,14 +34,20 @@ export function world(
   sun.shadow.needsUpdate = true;
   scene.add(sun);
   const focus = new T.Vector3(),
-    solids = scenery(scene, focus);
+    { solids, street } = scenery(scene, focus);
   const vehicle = new T.Group(),
     body = new T.Group();
   vehicle.add(body);
   scene.add(vehicle);
+  const illuminate = lighting(scene, sun, vehicle, street);
   const box = new RoundedBoxGeometry(1, 1, 1, 2, 0.16);
   const gold = "#ffb319",
     dark = "#192735";
+  const paint = new T.MeshStandardMaterial({
+    color: gold,
+    emissive: gold,
+    emissiveIntensity: 0,
+  });
   function part(
     x: number,
     y: number,
@@ -51,7 +57,10 @@ export function world(
     d: number,
     color: string,
   ) {
-    const m = new T.Mesh(box, new T.MeshStandardMaterial({ color }));
+    const m = new T.Mesh(
+      box,
+      color === gold ? paint : new T.MeshStandardMaterial({ color }),
+    );
     m.position.set(x, y, z);
     m.scale.set(w, h, d);
     body.add(m);
@@ -126,7 +135,15 @@ export function world(
   const buttons = Array.from(
     icons.querySelectorAll<HTMLElement>("[data-stop]"),
   );
-  function draw(c: Car, driving: boolean, dt: number, reduced: boolean) {
+  function draw(
+    c: Car,
+    driving: boolean,
+    dt: number,
+    reduced: boolean,
+    night: number,
+  ) {
+    illuminate(night);
+    paint.emissiveIntensity = night * 0.29;
     const w = innerWidth,
       h = innerHeight;
     if (width !== w || height !== h) {
@@ -172,7 +189,9 @@ export function world(
       ),
     );
     brakes.forEach((m) =>
-      m.material.emissive.set(c.brake ? "#ff3625" : "#270000"),
+      m.material.emissive.set(
+        c.brake ? "#ff3625" : night > 0.5 ? "#a50e04" : "#270000",
+      ),
     );
     reverse.forEach((m) =>
       m.material.emissive.set(c.v < 0 ? "#ffffff" : "#000000"),
@@ -232,6 +251,7 @@ export function world(
         if (o instanceof T.Mesh) {
           o.geometry.dispose();
           o.material.map?.dispose();
+          o.material.lightMap?.dispose();
           o.material.dispose();
           if (o instanceof T.InstancedMesh) o.dispose();
         }

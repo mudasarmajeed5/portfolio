@@ -8,6 +8,7 @@ import {
 } from "react";
 import { carSound } from "./carSound";
 import { Megaphone } from "lucide-react";
+import { nightAmount } from "./night";
 import { world } from "./world";
 import {
   advance,
@@ -21,6 +22,7 @@ import { directions, type Destination } from "./drive";
 import styles from "./DesktopDrive.module.css";
 
 type Props = {
+  tour: boolean;
   getAudio: () => AudioContext | undefined;
   soundEnabled: boolean;
   shortcuts: RefObject<HTMLDivElement | null>;
@@ -31,6 +33,7 @@ type Props = {
   onOpen: (id: Destination) => void;
 };
 export default function DesktopDrive({
+  tour,
   getAudio,
   soundEnabled,
   shortcuts,
@@ -84,6 +87,7 @@ export default function DesktopDrive({
   const canvas = useRef<HTMLCanvasElement>(null);
   const keys = useRef(new Set<string>());
   const car = useRef(spawn());
+  const elapsed = useRef(0);
   const [scene, setScene] = useState<ReturnType<typeof world>>();
   const [target, setTarget] = useState<Destination>();
   useEffect(() => {
@@ -107,6 +111,7 @@ export default function DesktopDrive({
   }, [shortcuts]);
   useEffect(() => {
     if (!scene) return;
+    if (!tour) elapsed.current = 0;
     const held = keys.current,
       c = car.current;
     let last = performance.now(),
@@ -123,9 +128,15 @@ export default function DesktopDrive({
       clear();
       setAuto(0);
     };
+    const resetClock = () => {
+      last = performance.now();
+    };
     let blocked = 0;
     const tick = (now: number) => {
-      const dt = Math.max(0, Math.min(0.1, (now - last) / 1000));
+      const seconds = Math.max(0, (now - last) / 1000);
+      if (driving && !document.hidden && document.hasFocus())
+        elapsed.current += seconds;
+      const dt = Math.min(0.1, seconds);
       last = now;
       if (driving) {
         if (auto) {
@@ -161,6 +172,7 @@ export default function DesktopDrive({
         driving,
         dt,
         reduced || matchMedia("(prefers-reduced-motion: reduce)").matches,
+        nightAmount(elapsed.current),
       );
       if (driving) frame = requestAnimationFrame(tick);
     };
@@ -205,18 +217,22 @@ export default function DesktopDrive({
       clear();
     } else if (!auto && !drag.current) steer(0);
     tick(last);
+    window.addEventListener("focus", resetClock);
+    document.addEventListener("visibilitychange", resetClock);
     window.addEventListener("resize", resize);
     window.addEventListener("blur", blur);
     window.addEventListener("keydown", down);
     window.addEventListener("keyup", up);
     return () => {
       cancelAnimationFrame(frame);
+      window.removeEventListener("focus", resetClock);
+      document.removeEventListener("visibilitychange", resetClock);
       window.removeEventListener("resize", resize);
       window.removeEventListener("blur", blur);
       window.removeEventListener("keydown", down);
       window.removeEventListener("keyup", up);
     };
-  }, [scene, auto, driving, paused, reduced, onDriving, shortcuts]);
+  }, [tour, scene, auto, driving, paused, reduced, onDriving, shortcuts]);
   function pad(key: string, label: string, icon: string) {
     return (
       <button
