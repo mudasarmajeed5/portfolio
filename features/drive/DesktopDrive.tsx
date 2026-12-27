@@ -9,7 +9,14 @@ import {
 import { carSound } from "./carSound";
 import { Megaphone } from "lucide-react";
 import { world } from "./world";
-import { advance, spawn, stops } from "./town";
+import {
+  advance,
+  spawn,
+  stops,
+  autoDrive,
+  tourDirection,
+  wheelInput,
+} from "./town";
 import { directions, type Destination } from "./drive";
 import styles from "./DesktopDrive.module.css";
 
@@ -33,6 +40,7 @@ export default function DesktopDrive({
   onDriving,
   onOpen,
 }: Props) {
+  const [auto, setAuto] = useState(0);
   const audio = useRef<ReturnType<typeof carSound> | null>(null);
   const wheel = useRef<HTMLDivElement>(null);
   const steering = useRef(0);
@@ -111,14 +119,26 @@ export default function DesktopDrive({
       c.v = c.side = c.turn = 0;
       c.brake = c.drift = false;
     };
+    const blur = () => {
+      clear();
+      setAuto(0);
+    };
+    let blocked = 0;
     const tick = (now: number) => {
       const dt = Math.max(0, Math.min(0.1, (now - last) / 1000));
       last = now;
       if (driving) {
-        advance(c, held, dt, scene.solids, steering.current);
+        if (auto) {
+          const before = c.travel;
+          autoDrive(c, auto, dt, scene.solids);
+          blocked = Math.abs(c.travel - before) < dt * 0.4 ? blocked + dt : 0;
+          if (blocked > 1) setAuto(0);
+          steer(c.turn);
+        } else advance(c, held, dt, scene.solids, steering.current);
         audio.current?.update(
           c,
-          held.has("w") ||
+          Boolean(auto) ||
+            held.has("w") ||
             held.has("arrowup") ||
             held.has("s") ||
             held.has("arrowdown"),
@@ -127,7 +147,7 @@ export default function DesktopDrive({
       const stop = driving
         ? stops.find((s) => Math.hypot(s.x - c.x, s.z - c.z) < 8)?.id
         : undefined;
-      if (stop !== near || !driving) {
+      if (stop !== near || !driving || dt === 0) {
         near = stop;
         setTarget(stop);
         shortcuts.current
@@ -168,33 +188,42 @@ export default function DesktopDrive({
         activate(near);
         return;
       }
-      if (k === " " && e.target instanceof HTMLButtonElement) return;
+      if (
+        k === " " &&
+        e.target instanceof HTMLButtonElement &&
+        e.target.matches(":focus-visible")
+      )
+        return;
       if (!directions.has(k) && !(driving && k === " ")) return;
       e.preventDefault();
+      setAuto(0);
       held.add(k);
       if (!driving) onDriving(true);
     };
     const up = (e: KeyboardEvent) => held.delete(e.key.toLowerCase());
-    if (!driving) clear();
+    if (!driving) {
+      clear();
+    } else if (!auto && !drag.current) steer(0);
     tick(last);
     window.addEventListener("resize", resize);
-    window.addEventListener("blur", clear);
+    window.addEventListener("blur", blur);
     window.addEventListener("keydown", down);
     window.addEventListener("keyup", up);
     return () => {
       cancelAnimationFrame(frame);
       window.removeEventListener("resize", resize);
-      window.removeEventListener("blur", clear);
+      window.removeEventListener("blur", blur);
       window.removeEventListener("keydown", down);
       window.removeEventListener("keyup", up);
     };
-  }, [scene, driving, paused, reduced, onDriving, shortcuts]);
+  }, [scene, auto, driving, paused, reduced, onDriving, shortcuts]);
   function pad(key: string, label: string, icon: string) {
     return (
       <button
         aria-label={label}
         onPointerDown={(e) => {
           e.currentTarget.setPointerCapture(e.pointerId);
+          setAuto(0);
           keys.current.add(key);
         }}
         onLostPointerCapture={() => keys.current.delete(key)}
@@ -210,7 +239,10 @@ export default function DesktopDrive({
         aria-label="Drive the yellow car"
         hidden={!scene || driving || paused}
         className={styles.car}
-        onClick={() => onDriving(true)}
+        onClick={() => {
+          setAuto(0);
+          onDriving(true);
+        }}
       />
       <canvas ref={canvas} className={styles.world} aria-hidden />
       {scene &&
@@ -219,6 +251,19 @@ export default function DesktopDrive({
           <div className={styles.hud}>
             <div className={styles.controls}>
               <span>WASD · Arrows &nbsp; / &nbsp; Space to drift</span>
+              <button
+                className={styles.auto}
+                aria-pressed={Boolean(auto)}
+                onClick={(e) => {
+                  keys.current.clear();
+                  drag.current = null;
+                  steer(0);
+                  setAuto(auto ? 0 : tourDirection(car.current));
+                  if (e.detail) e.currentTarget.blur();
+                }}
+              >
+                Auto Drive
+              </button>
               {target && (
                 <button className={styles.open} onClick={() => onOpen(target)}>
                   E — Open{" "}
@@ -254,6 +299,8 @@ export default function DesktopDrive({
                 aria-valuenow={0}
                 onPointerDown={(e) => {
                   if (drag.current) return;
+                  setAuto(0);
+                  steer(0);
                   const el = e.currentTarget;
                   el.setPointerCapture(e.pointerId);
                   drag.current = { id: e.pointerId, x: e.clientX };
@@ -261,8 +308,10 @@ export default function DesktopDrive({
                 onPointerMove={(e) => {
                   if (e.pointerId === drag.current?.id)
                     steer(
-                      (e.clientX - drag.current.x) /
-                        (e.currentTarget.clientWidth * 0.45),
+                      wheelInput(
+                        e.clientX - drag.current.x,
+                        e.currentTarget.clientWidth,
+                      ),
                     );
                 }}
                 onLostPointerCapture={(e) => {
@@ -274,13 +323,16 @@ export default function DesktopDrive({
                 onKeyDown={(e) => {
                   if (e.key === "ArrowLeft" || e.key === "ArrowRight") {
                     e.preventDefault();
+                    setAuto(0);
                     steer(e.key === "ArrowLeft" ? -1 : 1);
                   }
                 }}
                 onKeyUp={(e) => {
                   if (e.key === "ArrowLeft" || e.key === "ArrowRight") steer(0);
                 }}
-                onBlur={() => steer(0)}
+                onBlur={() => {
+                  if (!drag.current) steer(0);
+                }}
               >
                 <svg viewBox="0 0 100 100" aria-hidden>
                   <circle
@@ -323,7 +375,13 @@ export default function DesktopDrive({
             </div>
           </div>
         ) : (
-          <button className={styles.start} onClick={() => onDriving(true)}>
+          <button
+            className={styles.start}
+            onClick={() => {
+              setAuto(0);
+              onDriving(true);
+            }}
+          >
             Drive <kbd>W</kbd>
           </button>
         ))}

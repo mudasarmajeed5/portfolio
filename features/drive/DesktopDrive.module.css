@@ -132,7 +132,7 @@
   pointer-events: auto;
   touch-action: none;
   user-select: none;
-  width: min(32vw, 30vh, 138px);
+  width: min(46vw, 44vh, 202px);
   aspect-ratio: 1;
   border-radius: 50%;
   filter: drop-shadow(0 4px 5px #10202355);
@@ -153,5 +153,65 @@
   }
   .controls button {
     padding: 6px 8px;
+  }
+}
+.controls .auto[aria-pressed="true"] {
+  background: #96ecc3;
+  color: #142d25;
+}
+.auto::before {
+  content: "";
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  background: currentColor;
+  opacity: 0.45;
+  border-radius: 50%;
+  margin-right: 6px;
+  vertical-align: 2px;
+}
+.auto[aria-pressed="true"]::before {
+  opacity: 1;
+}
+@media (pointer: coarse), (max-width: 900px) {
+  .controls {
+    gap: 5px;
+    padding: 5px;
+    font-size: 13px;
+  }
+  .controls button {
+    padding: 6px 9px;
+    min-height: 40px;
+  }
+  .pad div:last-child {
+    display: grid;
+    grid-template-columns: repeat(2, min(20vw, 76px));
+    gap: 8px;
+  }
+  .pad button {
+    width: 100%;
+    height: min(19vw, 68px);
+  }
+  .pad button:first-child {
+    grid-column: span 2;
+    height: 44px;
+  }
+}
+@media (max-width: 410px) {
+  .controls {
+    font-size: 12px;
+    gap: 3px;
+    padding: 3px;
+  }
+  .controls button {
+    padding: 5px 7px;
+  }
+}
+@media (max-width: 355px) {
+  .controls .open {
+    position: absolute;
+    top: calc(100% + 4px);
+    left: 50%;
+    transform: translateX(-50%);
   }
 }

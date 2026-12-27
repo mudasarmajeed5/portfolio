@@ -121,6 +121,7 @@ export function advance(
   dt: number,
   solids: Solid[],
   wheel = 0,
+  speedLimit = 20,
 ) {
   const press = (key: string, arrow: string) =>
     Number(keys.has(key) || keys.has("arrow" + arrow));
@@ -141,7 +142,7 @@ export function advance(
     c.drift = keys.has(" ") && Math.abs(c.v) > 6;
     const target = keys.has(" ")
       ? 0
-      : (gas > 0 ? 20 : gas < 0 ? -9 : 0) * c.grip;
+      : (gas > 0 ? speedLimit : gas < 0 ? -9 : 0) * c.grip;
     const rate = keys.has(" ") ? 17 : c.brake ? 28 : !gas ? 6 : 12;
     c.v += Math.sign(target - c.v) * Math.min(Math.abs(target - c.v), rate * t);
     c.turn += (steer - c.turn) * (1 - Math.exp(-14 * t));
@@ -180,4 +181,57 @@ export function advance(
     if (distance < Math.abs(c.v) * t * 0.2) c.v *= Math.exp(-10 * t);
     c.travel += Math.sign(c.v) * distance;
   }
+}
+
+// Leave a small dead zone for thumb jitter and reserve full lock for long swipes.
+export function wheelInput(dx: number, width: number) {
+  const travel = Math.min(
+    1,
+    Math.max(0, (Math.abs(dx) - 3) / (width * 0.47 - 3)),
+  );
+  return Math.sign(dx) * travel * (0.36 + 0.64 * travel);
+}
+
+function nearestSample(c: Car) {
+  let index = 0,
+    distance = Infinity;
+  for (let i = 0; i < road.length - 1; i++) {
+    const d = (road[i].x - c.x) ** 2 + (road[i].z - c.z) ** 2;
+    if (d < distance) {
+      index = i;
+      distance = d;
+    }
+  }
+  return index;
+}
+
+export function tourDirection(c: Car) {
+  const i = nearestSample(c);
+  const tangent = road[i + 1].clone().sub(road[i]);
+  return tangent.x * Math.sin(c.yaw) - tangent.z * Math.cos(c.yaw) > 0 ? 1 : -1;
+}
+
+// Track a point ahead on the loop using the same steering and traction as manual input.
+const throttle = new Set(["w"]);
+export function autoDrive(
+  c: Car,
+  direction: number,
+  dt: number,
+  solids: Solid[],
+) {
+  const count = road.length - 1;
+  const i = nearestSample(c);
+  const goal = road[(i + count + direction * 6) % count];
+  const angle = Math.atan2(goal.x - c.x, c.z - goal.z) - c.yaw;
+  const error = Math.atan2(Math.sin(angle), Math.cos(angle));
+  const steer = Math.max(-1, Math.min(1, error * 2.4));
+  const distance = Math.min(
+    ...stops.map((s) => Math.hypot(s.x - c.x, s.z - c.z)),
+  );
+  const speed = Math.min(
+    11,
+    4 + Math.max(0, distance - 4),
+    11 - 6 * Math.abs(steer),
+  );
+  advance(c, throttle, dt, solids, steer, speed);
 }
