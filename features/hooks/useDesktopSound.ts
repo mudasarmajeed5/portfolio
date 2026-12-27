@@ -16,12 +16,22 @@ export function useDesktopSound() {
       audio.current = null;
     };
   }, []);
+  const getAudio = useCallback(() => {
+    if (!enabled) return;
+    try {
+      const context = (audio.current ||= new AudioContext());
+      if (context.state === "suspended") void context.resume().catch(() => {});
+      return context;
+    } catch {
+      return;
+    }
+  }, [enabled]);
   const play = useCallback(
     (sound: Sound) => {
       if (!enabled) return;
       try {
-        const context = (audio.current ||= new AudioContext());
-        if (context.state === "suspended") void context.resume();
+        const context = getAudio();
+        if (!context) return;
         const now = context.currentTime;
         const notes =
           sound === "tap"
@@ -55,7 +65,7 @@ export function useDesktopSound() {
         /* Audio is optional when unavailable. */
       }
     },
-    [enabled],
+    [enabled, getAudio],
   );
   const toggle = () => {
     const next = !enabled;
@@ -64,5 +74,5 @@ export function useDesktopSound() {
       localStorage.setItem("portfolio-sound", next ? "on" : "off");
     } catch {}
   };
-  return { enabled, play, toggle };
+  return { enabled, play, toggle, getAudio };
 }
