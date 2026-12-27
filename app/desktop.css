@@ -1158,3 +1158,34 @@ html {
     min-height: 44px;
   }
 }
+
+.overview-close:hover {
+  background: #ffffff24;
+}
+.education h2 {
+  font-size: 18px;
+  margin: 18px 0 6px;
+}
+.education h2:first-child {
+  margin-top: 0;
+}
+.experience-list {
+  margin-top: 18px;
+}
+.job-date {
+  font-variant-numeric: tabular-nums;
+}
+@media (min-width: 760px) and (pointer: fine) {
+  .overview .launcher-search {
+    padding: 9px 15px;
+    max-width: 360px;
+  }
+  .overview .launcher-apps button {
+    gap: 8px;
+    font-size: 14px;
+  }
+  .overview .window-grid {
+    grid-template-columns: repeat(auto-fit, minmax(156px, 210px));
+    justify-content: center;
+  }
+}

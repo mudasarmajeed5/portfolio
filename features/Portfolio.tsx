@@ -1288,7 +1288,7 @@ export default function Portfolio({ projects }: { projects: Project[] }) {
               onClick={() => setOverview(false)}
               autoFocus={compact}
             >
-              <X />
+              <X size={16} strokeWidth={2} />
             </button>
             {!compact && (
               <div className="launcher-search">
@@ -1377,7 +1377,7 @@ export default function Portfolio({ projects }: { projects: Project[] }) {
                     }
                   >
                     <span className={`app-icon ${app.color}`}>
-                      <app.icon size={37} />
+                      <app.icon size={29} />
                     </span>
                     <span className="launcher-app-label">{app.name}</span>
                     <ChevronRight className="mobile-menu-chevron" size={17} />

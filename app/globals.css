@@ -846,7 +846,9 @@ button:hover:not(:disabled) {
   top: 17px;
   border-radius: 50%;
   background: #ffffff12;
-  padding: 7px;
+  width: 30px;
+  height: 30px;
+  padding: 0;
   display: grid;
   place-items: center;
 }
@@ -901,9 +903,9 @@ button:hover:not(:disabled) {
   background: #ffffff0c;
 }
 .launcher-apps .app-icon {
-  width: 65px;
-  height: 65px;
-  border-radius: 17px;
+  width: 52px;
+  height: 52px;
+  border-radius: 15px;
 }
 .lock-action {
   display: inline-flex;

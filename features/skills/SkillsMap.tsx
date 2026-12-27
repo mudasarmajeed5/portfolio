@@ -90,7 +90,7 @@ export default function SkillsMap({
         <div className={styles.feed} aria-hidden="true">
           <motion.span
             animate={
-              running ? { y: [0, 34], opacity: [0, 1, 0] } : { opacity: 0 }
+              running ? { y: [0, 24], opacity: [0, 1, 0] } : { opacity: 0 }
             }
             transition={{ duration: 1.8, repeat: Infinity, ease: "linear" }}
           />
@@ -145,12 +145,11 @@ export default function SkillsMap({
             className={styles.panel}
             initial={{ opacity: 1 }}
             animate={{ opacity: 1 }}
-            exit={{ opacity: reduced ? 1 : 0.4 }}
+            exit={{ opacity: reduced ? 1 : 0.85 }}
             transition={{ duration: 0.1 }}
           >
             <div className={styles.panelTitle}>
               <h2>{group.verb}</h2>
-              <span>{group.title}</span>
             </div>
             <div className={styles.branches}>
               {group.branches.map((branch, index) => (
@@ -189,7 +188,7 @@ export default function SkillsMap({
                         : { clipPath: ["inset(0 100% 0 0)", "inset(0 0% 0 0)"] }
                     }
                     transition={{
-                      duration: 0.35,
+                      duration: 0.22,
                       delay: index * 0.06,
                       ease: [0.16, 1, 0.3, 1],
                     }}
