@@ -513,7 +513,7 @@
 }
 @keyframes reveal {
   from {
-    opacity: 0;
+    opacity: 0.86;
     translate: 0 6px;
   }
   to {
@@ -550,8 +550,6 @@
 :is(.desktop-shortcut, .launcher-apps button, .dock button):active .app-icon {
   transform: scale(0.94);
 }
-.file-content,
-.window-body,
 html {
   scroll-behavior: smooth;
 }

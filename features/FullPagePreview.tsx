@@ -14,7 +14,7 @@ import {
 } from "./ResumeContent";
 export default function FullPagePreview({ projects }: { projects: Project[] }) {
   const { reduced } = useAppearance();
-  useReveal("preview");
+  useReveal();
   return (
     <main id="home" className="full-preview">
       <header className="preview-nav">

@@ -1,6 +1,12 @@
 "use client";
 
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import {
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
 import Link from "next/link";
 import { flushSync } from "react-dom";
 import type { Project } from "@/lib/projects";
@@ -43,7 +49,6 @@ import {
 import dynamic from "next/dynamic";
 import ResumeLink from "./ResumeLink";
 import { useAppearance, themes, accents } from "./hooks/useAppearance";
-import { useReveal } from "./hooks/useReveal";
 import {
   usePortfolioNavigation,
   type FileSection,
@@ -107,6 +112,13 @@ function Clock({ large = false }: { large?: boolean }) {
     </time>
   );
 }
+function reduceMotion() {
+  return (
+    document.documentElement.dataset.motion === "reduced" ||
+    matchMedia("(prefers-reduced-motion: reduce)").matches
+  );
+}
+
 function AppWindow({
   id,
   front,
@@ -132,6 +144,30 @@ function AppWindow({
   const [snap, setSnap] = useState<Edge>(null);
   const [preview, setPreview] = useState<Edge>(null);
   const surface = useRef<HTMLElement>(null);
+  const resizeAnimation = useRef<Animation | null>(null);
+  function toggleMaximize() {
+    const node = surface.current;
+    if (!node || node.inert) return;
+    // Commit the new layout once and animate only the difference in bounds.
+    const before = node.getBoundingClientRect();
+    resizeAnimation.current?.cancel();
+    flushSync(onMaximize);
+    if (reduceMotion()) return;
+    const after = node.getBoundingClientRect();
+    if (!after.width || !after.height) return;
+    const transform = getComputedStyle(node).transform;
+    const base = new DOMMatrix(transform === "none" ? undefined : transform);
+    const start = base
+      .translate(before.x - after.x, before.y - after.y)
+      .scale(before.width / after.width, before.height / after.height);
+    resizeAnimation.current = node.animate(
+      [
+        { transformOrigin: "top left", transform: start.toString() },
+        { transformOrigin: "top left", transform: base.toString() },
+      ],
+      { duration: 210, easing: "cubic-bezier(.2,0,0,1)" },
+    );
+  }
   function dismiss(action: () => void) {
     const node = surface.current;
     if (!node || node.inert) return;
@@ -144,9 +180,7 @@ function AppWindow({
       box.left -
       box.width / 2;
     const y = window.innerHeight - 55 - box.top - box.height / 2;
-    const reduced =
-      document.documentElement.dataset.motion === "reduced" ||
-      matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const reduced = reduceMotion();
     node.inert = true;
     const animation = node.animate(
       [
@@ -155,11 +189,13 @@ function AppWindow({
           ? { opacity: 0 }
           : { opacity: 0, translate: `${x}px ${y}px`, scale: ".12" },
       ],
-      { duration: reduced ? 100 : 180, easing: "ease-in" },
+      { duration: reduced ? 100 : 180, easing: "ease-in", fill: "forwards" },
     );
     animation.onfinish = () => {
+      // Hold the transparent frame until React has hidden or unmounted the window.
+      flushSync(action);
+      animation.cancel();
       node.inert = false;
-      action();
     };
   }
   const [position, setPosition] = useState({ x: 0, y: 0 });
@@ -202,7 +238,7 @@ function AppWindow({
       >
         <header
           className="window-bar"
-          onDoubleClick={onMaximize}
+          onDoubleClick={toggleMaximize}
           onPointerDown={(event) => {
             if (
               event.button !== 0 ||
@@ -270,7 +306,7 @@ function AppWindow({
           onPointerUp={() => {
             if (drag.current && preview) {
               setPosition({ x: 0, y: 0 });
-              if (preview === "top") onMaximize();
+              if (preview === "top") toggleMaximize();
               else setSnap(preview);
             }
             setPreview(null);
@@ -296,7 +332,7 @@ function AppWindow({
             <button
               aria-label={`Maximize ${app.name}`}
               onDoubleClick={(e) => e.stopPropagation()}
-              onClick={onMaximize}
+              onClick={toggleMaximize}
             >
               <Maximize2 size={13} />
             </button>
@@ -374,9 +410,6 @@ export default function Portfolio({ projects }: { projects: Project[] }) {
   const [quickOpen, setQuickOpen] = useState(false);
   const dark = theme === "mint";
   const toggleMode = () => update({ theme: dark ? "blue" : "mint" });
-  useReveal(
-    fileSection + (selected?.slug ?? "") + unlocked + open.includes("projects"),
-  );
   const lock = () => {
     playSound("lock");
     setUnlocked(false);
@@ -385,7 +418,7 @@ export default function Portfolio({ projects }: { projects: Project[] }) {
   const lockGesture = useSwipeAction(lock);
   const unlockGesture = useSwipeAction(unlock);
   const contentRef = useRef<HTMLDivElement>(null);
-  useEffect(() => {
+  useLayoutEffect(() => {
     contentRef.current?.scrollTo({ top: 0, behavior: "instant" });
   }, [fileSection, selected]);
   useEffect(() => {
@@ -1028,7 +1061,7 @@ export default function Portfolio({ projects }: { projects: Project[] }) {
         <small className="intro-hint">Swipe up or press Enter to open</small>
       </section>
       <div
-        className={`desktop-session ${hasMaximizedWindow ? "has-maximized-window" : ""}`}
+        className="desktop-session"
         inert={!unlocked}
         aria-hidden={!unlocked}
       >

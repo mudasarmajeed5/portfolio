@@ -1,7 +1,7 @@
 "use client";
 import { useEffect } from "react";
 
-export function useReveal(section: string) {
+export function useReveal() {
   useEffect(() => {
     if (
       !("IntersectionObserver" in window) ||
@@ -17,12 +17,16 @@ export function useReveal(section: string) {
       }
     });
     const elements = document.querySelectorAll(
-      ".job, .engineering-card, .project-detail, .project-grid .file-folder",
+      ".full-preview :is(.job, .engineering-card, .project-detail)",
     );
-    elements.forEach((element) => observer.observe(element));
+    elements.forEach((element) => {
+      if (element.getBoundingClientRect().top >= window.innerHeight) {
+        observer.observe(element);
+      }
+    });
     return () => {
       observer.disconnect();
       elements.forEach((element) => element.classList.remove("revealed"));
     };
-  }, [section]);
+  }, []);
 }

@@ -312,9 +312,6 @@ a {
   .app-window.app-snake {
     inset: 8px 8px 0;
   }
-  .has-maximized-window .windows-layer {
-    bottom: 0;
-  }
   .window-bar {
     height: 52px;
     padding-inline: 12px 4px;

@@ -212,7 +212,7 @@ button:hover:not(:disabled) {
 }
 .windows-layer {
   position: absolute;
-  inset: 34px 0 100px;
+  inset: 34px 0 var(--dock-space,100px);
   pointer-events: none;
 }
 .app-window {
@@ -259,17 +259,11 @@ button:hover:not(:disabled) {
   max-height: 92%;
 }
 .app-window.maximized {
-  inset: 12px 20px 0;
   width: auto;
   height: auto;
   max-height: none;
   transform: none;
-}
-.has-maximized-window .windows-layer {
-  bottom: 0;
-}
-.has-maximized-window .app-window.maximized {
-  inset: 0;
+  inset: 0 0 calc(-1 * var(--dock-space,100px));
   border-radius: 0;
   border-width: 0;
 }
