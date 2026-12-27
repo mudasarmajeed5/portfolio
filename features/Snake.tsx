@@ -2,69 +2,17 @@
 
 import { useEffect, useRef, useState } from "react";
 
-type Point = [number, number];
-type Status = "ready" | "playing" | "paused" | "over" | "won";
-type Game = {
-  snake: Point[];
-  previous: Point[];
-  food: Point;
-  direction: Point;
-  queue: Point[];
-  status: Status;
-  score: number;
-  best: number;
-};
-const STEP = 120;
-const SIZE = 16;
-function fresh(best = 0): Game {
-  const snake: Point[] = [
-    [8, 8],
-    [7, 8],
-    [6, 8],
-  ];
-  return {
-    snake,
-    previous: snake,
-    food: [12, 8],
-    direction: [1, 0],
-    queue: [],
-    status: "ready",
-    score: 0,
-    best,
-  };
-}
-function advance(game: Game) {
-  const direction = game.queue.shift() || game.direction;
-  const head: Point = [
-    game.snake[0][0] + direction[0],
-    game.snake[0][1] + direction[1],
-  ];
-  const ate = head[0] === game.food[0] && head[1] === game.food[1];
-  const body = ate ? game.snake : game.snake.slice(0, -1);
-  if (
-    head.some((value) => value < 0 || value >= SIZE) ||
-    body.some(([x, y]) => x === head[0] && y === head[1])
-  ) {
-    game.status = "over";
-    return;
-  }
-  game.previous = game.snake;
-  game.snake = [head, ...body];
-  game.direction = direction;
-  if (!ate) return;
-  game.score++;
-  game.best = Math.max(game.best, game.score);
-  const occupied = new Set(game.snake.map(([x, y]) => y * SIZE + x));
-  const free = Array.from({ length: SIZE * SIZE }, (_, i) => i).filter(
-    (i) => !occupied.has(i),
-  );
-  if (!free.length) {
-    game.status = "won";
-    return;
-  }
-  const next = free[Math.floor(Math.random() * free.length)];
-  game.food = [next % SIZE, Math.floor(next / SIZE)];
-}
+import {
+  advance,
+  fresh,
+  queueTurn,
+  SIZE,
+  STEP,
+  type Point,
+  type Status,
+  type Game,
+} from "./snakeGame";
+
 export default function Snake({ active = true }: { active?: boolean }) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const container = useRef<HTMLDivElement>(null);
@@ -91,15 +39,15 @@ export default function Snake({ active = true }: { active?: boolean }) {
     let accent = "#63dfae";
     const palette = () => {
       accent =
-        getComputedStyle(document.documentElement)
-          .getPropertyValue("--accent")
+        getComputedStyle(canvas.current!)
+          .getPropertyValue("--snake-color")
           .trim() || "#63dfae";
       draw(1);
     };
     const observer = new MutationObserver(palette);
     observer.observe(document.documentElement, {
       attributes: true,
-      attributeFilter: ["data-theme"],
+      attributeFilter: ["data-theme", "data-accent"],
     });
     const sync = () =>
       setUi({
@@ -179,6 +127,7 @@ export default function Snake({ active = true }: { active?: boolean }) {
     const pause = () => {
       if (game.current.status === "playing") {
         game.current.status = "paused";
+        game.current.previous = game.current.snake;
         cancelAnimationFrame(frame);
         frame = 0;
         draw(1);
@@ -202,21 +151,9 @@ export default function Snake({ active = true }: { active?: boolean }) {
         } else pause();
       },
       turn: (direction) => {
-        const model = game.current;
-        if (!active || model.status !== "playing" || model.queue.length >= 2)
-          return;
-        const lastDirection = model.queue.at(-1) || model.direction;
-        if (
-          direction[0] === lastDirection[0] &&
-          direction[1] === lastDirection[1]
-        )
-          return;
-        if (
-          direction[0] + lastDirection[0] === 0 &&
-          direction[1] + lastDirection[1] === 0
-        )
-          return;
-        model.queue.push(direction);
+        if (!active) return;
+        if (game.current.status === "ready") controls.current.start();
+        queueTurn(game.current, direction);
       },
     };
     const hidden = () => {
@@ -224,6 +161,10 @@ export default function Snake({ active = true }: { active?: boolean }) {
     };
     window.addEventListener("blur", pause);
     document.addEventListener("visibilitychange", hidden);
+    if (!active && game.current.status === "playing") {
+      game.current.status = "paused";
+      game.current.previous = game.current.snake;
+    }
     frame = requestAnimationFrame(() => {
       try {
         game.current.best = Math.max(
@@ -231,8 +172,7 @@ export default function Snake({ active = true }: { active?: boolean }) {
           Number(localStorage.getItem("snake-best")) || 0,
         );
       } catch {}
-      if (!active && game.current.status === "playing")
-        game.current.status = "paused";
+
       palette();
       sync();
       if (active && game.current.status === "playing") beginLoop();
@@ -255,11 +195,11 @@ export default function Snake({ active = true }: { active?: boolean }) {
     d: [1, 0],
   };
   const message = {
-    ready: "Ready when you are",
-    playing: "Enjoy the little things.",
+    ready: "Ready",
+    playing: "Playing",
     paused: "Paused",
-    over: "Game over. One more?",
-    won: "You filled the board!",
+    over: "Game over",
+    won: "You win!",
   }[ui.status];
   return (
     <div
@@ -275,56 +215,64 @@ export default function Snake({ active = true }: { active?: boolean }) {
           controls.current.pause();
       }}
       onKeyDown={(e) => {
-        if (directions[e.key]) {
+        if (e.metaKey || e.altKey || e.ctrlKey) return;
+        const key = e.key.length === 1 ? e.key.toLowerCase() : e.key;
+        if (directions[key]) {
           e.preventDefault();
-          controls.current.turn(directions[e.key]);
+          if (!e.repeat) controls.current.turn(directions[key]);
         } else if (
           (e.key === " " && e.target === e.currentTarget) ||
           e.key === "Escape"
         ) {
           e.preventDefault();
-          controls.current.pause();
+          if (e.repeat) return;
+          if (e.key === "Escape") {
+            if (game.current.status === "playing") controls.current.pause();
+          } else if (["ready", "over", "won"].includes(game.current.status)) {
+            controls.current.start();
+          } else controls.current.pause();
         }
       }}
     >
       <div className="game-head">
         <div>
-          <small>A LITTLE ARCADE BREAK</small>
           <h3>Snake</h3>
         </div>
         <div className="score">
-          {ui.score}
-          <small>BEST {ui.best}</small>
+          Score {ui.score}
+          <small>Best {ui.best}</small>
         </div>
       </div>
-      <canvas
-        className="snake-canvas"
-        ref={canvas}
-        width={512}
-        height={512}
-        role="img"
-        aria-label={`Snake board. Score ${ui.score}. ${message}`}
-        onPointerDown={(e) => {
-          e.currentTarget.setPointerCapture(e.pointerId);
-          swipe.current = [e.clientX, e.clientY];
-          container.current?.focus({ preventScroll: true });
-        }}
-        onPointerUp={(e) => {
-          if (!swipe.current) return;
-          const dx = e.clientX - swipe.current[0],
-            dy = e.clientY - swipe.current[1];
-          if (Math.max(Math.abs(dx), Math.abs(dy)) > 15)
-            controls.current.turn(
-              Math.abs(dx) > Math.abs(dy)
-                ? [Math.sign(dx), 0]
-                : [0, Math.sign(dy)],
-            );
-          swipe.current = null;
-        }}
-        onPointerCancel={() => {
-          swipe.current = null;
-        }}
-      />
+      <div className="board-space">
+        <canvas
+          className="snake-canvas"
+          ref={canvas}
+          width={512}
+          height={512}
+          role="img"
+          aria-label={`Snake board. Score ${ui.score}. ${message}`}
+          onPointerDown={(e) => {
+            e.currentTarget.setPointerCapture(e.pointerId);
+            swipe.current = [e.clientX, e.clientY];
+            container.current?.focus({ preventScroll: true });
+          }}
+          onPointerUp={(e) => {
+            if (!swipe.current) return;
+            const dx = e.clientX - swipe.current[0],
+              dy = e.clientY - swipe.current[1];
+            if (Math.max(Math.abs(dx), Math.abs(dy)) > 15)
+              controls.current.turn(
+                Math.abs(dx) > Math.abs(dy)
+                  ? [Math.sign(dx), 0]
+                  : [0, Math.sign(dy)],
+              );
+            swipe.current = null;
+          }}
+          onPointerCancel={() => {
+            swipe.current = null;
+          }}
+        />
+      </div>
       <div className="game-actions">
         <span role="status">{message}</span>
         <button onClick={() => controls.current.start()}>

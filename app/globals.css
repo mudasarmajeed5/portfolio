@@ -2130,3 +2130,60 @@ button:hover:not(:disabled) {
     font-size: 22px;
   }
 }
+
+/* Fit the playfield to the space left after controls, including when snapped. */
+@media (min-width: 760px) {
+  .app-window.app-snake:not(.maximized) {
+    height: min(700px, 96%);
+    width: min(490px, 95vw);
+  }
+}
+.app-snake .window-body {
+  container-type: size;
+}
+.game-card {
+  height: 100%;
+  width: min(100%, 680px);
+  margin: auto;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto auto;
+  padding: 14px;
+  gap: 10px;
+}
+.game-head, .game-head h3, .game-actions, .game-hint, .dpad {
+  margin: 0;
+  padding: 0;
+}
+.game-head h3 { font-weight: 650; font-size: 20px; }
+.score, .score small { font-size: 15px; font-variant-numeric: tabular-nums; }
+.score small { display: inline; margin-left: 14px; }
+.board-space {
+  container-type: size;
+  display: grid;
+  place-items: center;
+}
+.snake-canvas {
+  --snake-color: #7de0ad;
+  width: min(100cqw, 100cqh);
+  height: min(100cqw, 100cqh);
+  background-image: radial-gradient(#ffffff21 1px, transparent 1px);
+  background-size: 6.25% 6.25%;
+}
+.game-hint { text-align: center; }
+.game-actions button, .dpad button { min-height: 44px; }
+@media (any-pointer: coarse), (max-width: 759px) {
+  .game-hint { display: none; }
+  .dpad { display: flex; }
+}
+@container (max-height: 350px) and (min-width: 430px) {
+  .game-card {
+    grid-template-columns: 1fr 216px;
+    grid-template-rows: 1fr auto 1fr;
+    align-items: center;
+    padding: 6px;
+    gap: 4px;
+  }
+  .board-space { grid-area: 1 / 1 / 4; align-self: stretch; }
+  .game-actions { justify-content: center; }
+  .game-actions > span { width: 100%; text-align: center; }
+}
