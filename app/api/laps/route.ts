@@ -4,18 +4,18 @@ import { maxTicks } from "@/features/drive/race";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-function withBoard(
-  action: (board: ReturnType<typeof leaderboard>) => Response,
+let shared: ReturnType<typeof leaderboard> | undefined;
+async function withBoard(
+  action: (board: ReturnType<typeof leaderboard>) => Promise<Response>,
 ) {
   try {
-    const board = leaderboard();
-    try {
-      return action(board);
-    } finally {
-      board.close();
-    }
+    shared ??= leaderboard();
+    return await action(shared);
   } catch (error) {
-    console.error("Race leaderboard unavailable", error);
+    console.error(
+      "Race leaderboard unavailable",
+      error instanceof Error ? error.name : "Unknown",
+    );
     return Response.json(
       { error: "Leaderboard unavailable. Try again shortly." },
       { status: 503 },
@@ -24,11 +24,14 @@ function withBoard(
 }
 
 export function GET() {
-  return withBoard((board) =>
-    Response.json(board.top(), { headers: { "Cache-Control": "no-store" } }),
+  return withBoard(async (board) =>
+    Response.json(await board.top(), {
+      headers: { "Cache-Control": "no-store" },
+    }),
   );
 }
 export async function POST(request: Request) {
+  const received = Date.now();
   const limit = maxTicks + 512;
   if (
     !request.headers.get("content-type")?.startsWith("application/json") ||
@@ -44,10 +47,12 @@ export async function POST(request: Request) {
     return new Response(null, { status: 400 });
   }
   if (data?.action === "start")
-    return withBoard((board) => Response.json({ id: board.start() }));
+    return withBoard(async (board) =>
+      Response.json({ id: await board.start(received) }),
+    );
   if (data?.action === "finish" && typeof data.id === "string") {
-    return withBoard((board) => {
-      const finish = board.finish(data.id, data.inputs);
+    return withBoard(async (board) => {
+      const finish = await board.finish(data.id, data.inputs, received);
       return finish
         ? Response.json(finish)
         : Response.json(
@@ -70,9 +75,9 @@ export async function POST(request: Request) {
       { error: "Use a name of 1–20 letters or numbers." },
       { status: 400 },
     );
-  return withBoard((board) =>
-    board.claim(data.ticket, name)
-      ? Response.json(board.top())
+  return withBoard(async (board) =>
+    (await board.claim(data.ticket, name, received))
+      ? Response.json(await board.top())
       : Response.json(
           { error: "This finish has expired or was already submitted." },
           { status: 400 },

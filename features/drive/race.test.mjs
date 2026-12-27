@@ -4,6 +4,7 @@ import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { leaderboard } from "../../lib/laps.ts";
+import { connect } from "../../lib/lapDatabase.ts";
 import { spawn, road, nearestSample, topSpeed, acceleration } from "./town.ts";
 import {
   startLap,
@@ -60,45 +61,45 @@ function fixture(t) {
   return { board, dir, advance: (ms) => (time += ms) };
 }
 const duration = Math.round((lap.inputs.length * 1000) / hz);
-test("reject a one-second finish even with a complete replay", (t) => {
+test("reject a one-second finish even with a complete replay", async (t) => {
   const { board, advance } = fixture(t);
-  const id = board.start();
+  const id = await board.start();
   advance(1000);
   assert.equal(verifyLap("1".repeat(hz)), null);
-  assert.equal(board.finish(id, lap.inputs), null);
+  assert.equal(await board.finish(id, lap.inputs), null);
   advance(duration - 1000);
-  assert.equal(board.finish(id, lap.inputs), null);
-  assert.equal(board.finish("unknown", lap.inputs), null);
-  assert.equal(board.claim("unknown", "A"), false);
-  assert.deepEqual(board.top(), []);
+  assert.equal(await board.finish(id, lap.inputs), null);
+  assert.equal(await board.finish("unknown", lap.inputs), null);
+  assert.equal(await board.claim("unknown", "A"), false);
+  assert.deepEqual(await board.top(), []);
 });
-test("expired starts and expired finish tickets cannot rank", (t) => {
+test("expired starts and expired finish tickets cannot rank", async (t) => {
   const { board, advance } = fixture(t);
-  const stale = board.start();
+  const stale = await board.start();
   advance(310000);
-  assert.equal(board.finish(stale, lap.inputs), null);
-  const id = board.start();
+  assert.equal(await board.finish(stale, lap.inputs), null);
+  const id = await board.start();
   advance(duration);
-  const finish = board.finish(id, lap.inputs);
+  const finish = await board.finish(id, lap.inputs);
   advance(601000);
-  assert.equal(board.claim(finish.ticket, "A"), false);
+  assert.equal(await board.claim(finish.ticket, "A"), false);
 });
-test("only one name can claim a replay and typing time is excluded", (t) => {
+test("only one name can claim a replay and typing time is excluded", async (t) => {
   const { board, advance } = fixture(t);
-  const id = board.start();
+  const id = await board.start();
   advance(duration + 200);
-  const finish = board.finish(id, lap.inputs);
+  const finish = await board.finish(id, lap.inputs);
   assert.equal(finish.ms, duration);
   advance(12000);
-  assert.equal(board.claim(finish.ticket, "A"), true);
-  assert.equal(board.claim(finish.ticket, "B"), false);
-  const copy = board.start();
+  assert.equal(await board.claim(finish.ticket, "A"), true);
+  assert.equal(await board.claim(finish.ticket, "B"), false);
+  const copy = await board.start();
   advance(duration);
-  assert.equal(board.finish(copy, lap.inputs), null);
-  assert.equal(board.top().length, 1);
-  assert.equal(board.top()[0].ms, duration);
+  assert.equal(await board.finish(copy, lap.inputs), null);
+  assert.equal((await board.top()).length, 1);
+  assert.equal((await board.top())[0].ms, duration);
 });
-test("SQLite retains the fastest time per player and returns three names", (t) => {
+test("SQLite retains the fastest time per player and returns three names", async (t) => {
   const { board, advance, dir } = fixture(t);
   for (const [name, seconds] of [
     ["A", 4],
@@ -108,15 +109,18 @@ test("SQLite retains the fastest time per player and returns three names", (t) =
     ["a", 0],
     ["A", 6],
   ]) {
-    const id = board.start();
+    const id = await board.start();
     advance(duration + seconds * 1000);
-    const finish = board.finish(id, "0".repeat(seconds * hz) + lap.inputs);
-    assert.ok(board.claim(finish.ticket, name));
+    const finish = await board.finish(
+      id,
+      "0".repeat(seconds * hz) + lap.inputs,
+    );
+    assert.ok(await board.claim(finish.ticket, name));
   }
   const read = leaderboard(dir);
   try {
     assert.deepEqual(
-      read.top().map((r) => [r.name, r.ms]),
+      (await read.top()).map((r) => [r.name, r.ms]),
       [
         ["a", duration],
         ["D", duration + 1000],
@@ -185,4 +189,55 @@ test("extra travel near the finish cannot replace a full lap", () => {
   assert.ok(run.distance > trackDistance);
   assert.equal(run.finished, false);
   assert.equal(verifyLap(run.inputs), null);
+});
+
+test("lost database responses cannot duplicate starts, finishes or scores", async (t) => {
+  const { dir } = fixture(t);
+  const db = connect(dir);
+  const board = leaderboard(dir, Date.now, db);
+  t.after(() => board.close());
+  await board.top();
+  for (const method of ["batch", "execute"]) {
+    const original = db[method].bind(db);
+    let lose = true;
+    db[method] = async (...args) => {
+      const result = await original(...args);
+      lose = !lose;
+      if (!lose) throw new TypeError("fetch failed");
+      return result;
+    };
+  }
+  const id = await board.start(10000);
+  const finish = await board.finish(id, lap.inputs, 10000 + duration);
+  assert.equal(finish.ms, duration);
+  assert.ok(await board.claim(finish.ticket, "Player", 11000 + duration));
+  assert.equal(
+    await board.claim(finish.ticket, "Other", 11000 + duration),
+    false,
+  );
+  assert.deepEqual(await board.top(), [{ name: "Player", ms: duration }]);
+});
+
+test("slow initialization cannot shorten the server clock and concurrent claims have one winner", async (t) => {
+  const { dir } = fixture(t);
+  let time = 10000;
+  const board = leaderboard(dir, () => time);
+  t.after(() => board.close());
+  const pending = board.start();
+  time += duration;
+  const id = await pending;
+  const finishes = await Promise.all([
+    board.finish(id, lap.inputs),
+    board.finish(id, lap.inputs),
+  ]);
+  assert.equal(finishes.filter(Boolean).length, 1);
+  const { ticket } = finishes.find(Boolean);
+  const claims = await Promise.all(
+    ["A", "B"].map((name) => board.claim(ticket, name)),
+  );
+  assert.equal(claims.filter(Boolean).length, 1);
+  time += 601000;
+  const retry = await board.start();
+  time += duration;
+  assert.equal(await board.finish(retry, lap.inputs), null);
 });
