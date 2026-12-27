@@ -183,7 +183,7 @@ export function advance(
   }
 }
 
-function nearestSample(c: Car) {
+export function nearestSample(c: Car) {
   let index = 0,
     distance = Infinity;
   for (let i = 0; i < road.length - 1; i++) {
