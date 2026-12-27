@@ -61,8 +61,14 @@ export function closest(x: number, z: number) {
   d = Math.sqrt(d);
   return { d, nx: nx / (d || 1), nz: nz / (d || 1) };
 }
+export const bays = stops.map((s, i) => ({
+  x: s.x - (i < 3 ? 5 : 0),
+  z: s.z - (i < 3 ? 0 : 5),
+  w: i < 3 ? 6 : 10,
+  h: i < 3 ? 10 : 6,
+}));
 export const bay = (x: number, z: number) =>
-  stops.some((s) => Math.abs(x - s.x) < 5 && Math.abs(z - s.z + 3) < 5);
+  bays.some((s) => Math.abs(x - s.x) < s.w / 2 && Math.abs(z - s.z) < s.h / 2);
 export const pond = (x: number, z: number) =>
   Math.hypot((x - 22) / 10, (z - 24) / 7);
 export function surface(x: number, z: number, d = closest(x, z).d) {

@@ -1,131 +1,96 @@
-.parked {
+.world {
   position: absolute;
-  left: 12px;
-  width: 88px;
-  bottom: 114px;
-  display: grid;
-  justify-items: center;
-  gap: 8px;
-  border-radius: 16px;
-}
-.parked svg,
-.car svg {
-  filter: drop-shadow(0 3px 2px #0007);
-}
-.parked svg {
-  transition: transform 0.18s ease-out;
-}
-.parked:hover svg,
-.parked:focus-visible svg {
-  transform: translateY(-4px);
-}
-.parked span,
-.controls {
-  display: flex;
-  align-items: center;
-  color: #f6f9f8;
-  background: #12201de8;
-  border: 1px solid #ffffff30;
-  box-shadow: 0 4px 12px #0002;
-  border-radius: 30px;
-}
-.parked span {
-  gap: 6px;
-  font-size: 12px;
-  padding: 4px 6px 4px 10px;
-}
-.parked kbd,
-.controls kbd {
-  display: inline-block;
-  padding: 2px 5px;
-  background: #ffffff20;
-  border: 1px solid #ffffff20;
-  border-radius: 5px;
-  font:
-    600 11px/1.2 var(--font-geist-mono),
-    monospace;
-}
-.arena {
-  position: absolute;
-  inset: 34px 0 76px;
-  z-index: 10;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  background: #98bc79;
   pointer-events: none;
-  outline: none;
+  z-index: -1;
 }
-.car {
+.start,
+.controls,
+.pad button {
   position: absolute;
-  top: -29px;
-  left: -19px;
-  will-change: transform;
+  z-index: 6;
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  padding: 7px 12px;
+  background: #16272af2;
+  color: white;
+  border-radius: 28px;
+  box-shadow: 0 4px 14px #15252033;
+  font-size: 14px;
+  font-weight: 600;
 }
-.car svg {
-  display: block;
+.start {
+  bottom: 32px;
+  left: 24px;
+  padding: 12px 20px;
+}
+.start kbd,
+.controls button {
+  padding: 6px 11px;
+  background: #ffffff25;
+  border-radius: 18px;
 }
 .controls {
-  pointer-events: auto;
-  position: absolute;
-  bottom: -58px;
+  bottom: 26px;
   left: 50%;
   transform: translateX(-50%);
-  padding: 5px 6px;
-  gap: 10px;
-  font-size: 14px;
   white-space: nowrap;
 }
-.controls span {
-  padding-left: 10px;
+.controls .open,
+.start {
+  background: #ffce51;
+  color: #26251c;
 }
-.controls button {
-  padding: 9px 13px;
-  border-radius: 20px;
-  background: #ffffff14;
+.start kbd {
+  background: #242926;
+  color: white;
 }
-.controls span:has(button) {
-  padding: 0;
+.pad {
+  display: none;
 }
-.controls span button {
-  background: #ffcf65;
-  color: #2d2616;
-  font-weight: 650;
-}
-.controls span button kbd {
-  background: #352409;
-  color: #fff;
-}
-.controls kbd {
-  margin-right: 5px;
-}
-@media (max-width: 1000px), (max-height: 600px) {
-  .parked {
-    bottom: 8px;
-    gap: 1px;
-  }
-  .parked svg {
-    height: 44px;
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .parked:hover svg,
-  .parked:focus-visible svg {
-    transform: none;
-  }
-}
-.route {
-  position: absolute;
-  top: 34px;
-  left: 0;
-  z-index: 4;
-  height: calc(100% - 110px);
-  pointer-events: none;
-  stroke-linejoin: round;
-  filter: drop-shadow(0 5px 7px #0002);
-}
-.car svg {
-  transform: rotate(var(--bearing, 0deg));
-  transition: transform 0.11s ease-out;
-}
-@media (max-height: 460px) {
-  .route {
+@media (pointer: coarse), (max-width: 900px) {
+  .controls span,
+  .start kbd {
     display: none;
+  }
+  .start {
+    bottom: 108px;
+    left: 50%;
+    transform: translateX(-50%);
+    min-width: 110px;
+    justify-content: center;
+  }
+  .controls {
+    top: 48px;
+    bottom: auto;
+  }
+  .pad {
+    position: absolute;
+    inset: auto 10px max(22px, env(safe-area-inset-bottom));
+    display: flex;
+    justify-content: space-between;
+    z-index: 6;
+    pointer-events: none;
+  }
+  .pad div {
+    display: flex;
+    gap: 5px;
+  }
+  .pad button {
+    position: static;
+    pointer-events: auto;
+    touch-action: none;
+    user-select: none;
+    justify-content: center;
+    font-size: 24px;
+    width: min(17vw, 64px);
+    height: 64px;
+  }
+  .pad button:active {
+    background: #aa6820;
   }
 }

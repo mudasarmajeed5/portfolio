@@ -1201,76 +1201,74 @@ html {
   visibility: hidden;
   pointer-events: none;
 }
-.driving .desktop-icons {
-  z-index: 5;
-  display: grid;
-  inset: 34px 0 76px;
-  padding-left: 10px;
-  padding-top: clamp(30px, 7vh, 54px);
-  align-content: start;
-  gap: clamp(0px, 3vh, 28px);
-  pointer-events: none;
+.desktop.is-unlocked {
+  background: #98bc79;
 }
-.driving .desktop-label {
+.desktop-label {
   display: none;
 }
-.driving .desktop-shortcut {
+.desktop-session .desktop-icons {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  align-content: center;
+  justify-items: center;
+  pointer-events: none;
+}
+.desktop-icons .desktop-shortcut[data-stop] {
   pointer-events: auto;
-  position: relative;
-  width: 92px;
-  border: 1px dashed #ffffff8a;
-  background: #172221e6;
-  border-radius: 16px;
+  gap: 4px;
+  padding: 2px;
+  width: 94px;
+  z-index: 1;
 }
-.driving .desktop-shortcut::after {
+.desktop-icons.mapped .desktop-shortcut[data-stop] {
   position: absolute;
-  left: 100%;
-  margin-left: 10px;
-  top: 50%;
-  transform: translateY(-50%);
-  background: #14211ef2;
+  transform: translate(-50%, -100%);
+}
+.desktop-icons .desktop-shortcut .app-icon {
+  width: 38px;
+  height: 38px;
+  border-radius: 12px;
+  box-shadow: 0 3px 7px #14242055;
+}
+.desktop-icons .desktop-shortcut svg {
+  width: 24px;
+  height: 24px;
+}
+.desktop-icons .desktop-shortcut > span:last-child {
+  font-size: 12px;
+  line-height: 18px;
   color: white;
-  padding: 6px 12px;
-  font-size: 13px;
-  border-radius: 16px;
-  white-space: nowrap;
+  background: #152825ef;
+  border-radius: 14px;
+  padding: 2px 9px;
 }
-.driving .desktop-shortcut[data-stop="about"],
-.driving .desktop-shortcut[data-stop="skills"],
-.driving .desktop-shortcut[data-stop="snake"] {
-  position: absolute;
-  top: clamp(30px, 7vh, 54px);
-  left: calc(37% - 46px);
+.desktop-icons .desktop-shortcut[data-arrived] > span:last-child {
+  background: #ffce51;
+  color: #26251c;
+  text-shadow: none;
 }
-.driving .desktop-shortcut[data-stop="skills"] {
-  top: 32%;
-  left: calc(78% - 46px);
+.desktop-icons .desktop-shortcut:hover .app-icon {
+  transform: translateY(-4px);
 }
-.driving .desktop-shortcut[data-stop="snake"] {
-  top: 64%;
-  left: calc(69% - 46px);
-}
-.driving .desktop-shortcut[data-arrived] {
-  outline: 2px solid #ffcf65;
-  outline-offset: -2px;
-  background: #332200cc;
-  box-shadow: 0 0 0 4px #ffcf6538;
-}
-.driving .desktop-shortcut[data-arrived]::after {
-  content: "F  ·  Open " attr(aria-label);
-}
-@media (max-height: 460px) {
-  .driving .desktop-icons {
-    grid-template-columns: repeat(6, 92px);
-    justify-content: space-around;
-    padding: 20px 0 0;
-    gap: 0;
+@media (max-width: 759px), (max-height: 620px) {
+  .desktop-session:not(.driving)
+    .desktop-icons.mapped
+    .desktop-shortcut[data-stop] {
+    position: static;
+    transform: none;
+    margin: 10px 0;
   }
-  .driving .desktop-icons .desktop-shortcut[data-stop] {
-    position: relative;
-    inset: auto;
+}
+@media (prefers-reduced-motion: no-preference) {
+  :root:not([data-motion="reduced"]) .desktop-icons .app-icon {
+    animation: float-icon 3s ease-in-out infinite;
   }
-  .driving .desktop-shortcut::after {
-    display: none;
+}
+@keyframes float-icon {
+  50% {
+    translate: 0 -3px;
   }
 }

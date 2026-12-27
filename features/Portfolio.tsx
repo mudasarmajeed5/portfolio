@@ -50,7 +50,7 @@ import {
 import dynamic from "next/dynamic";
 import ResumeLink from "./ResumeLink";
 import ProjectFolder from "./ProjectFolder";
-import { desktopStops, destinations } from "./drive/drive";
+import { destinations, type Destination } from "./drive/drive";
 import { useAppearance, themes, accents } from "./hooks/useAppearance";
 import {
   usePortfolioNavigation,
@@ -360,7 +360,7 @@ function AppWindow({
 export default function Portfolio({ projects }: { projects: Project[] }) {
   const [list, setList] = useState(false);
   const [unlocked, setUnlocked] = useState(false);
-  const [open, setOpen] = useState<AppId[]>(["projects"]);
+  const [open, setOpen] = useState<AppId[]>([]);
   const { location, navigate, back, forward, canBack, canForward } =
     usePortfolioNavigation();
   const fileSection = location.section;
@@ -382,7 +382,7 @@ export default function Portfolio({ projects }: { projects: Project[] }) {
   const [minimized, setMinimized] = useState<AppId[]>([]);
   const [maximized, setMaximized] = useState<AppId[]>([]);
   const shortcuts = useRef<HTMLDivElement>(null);
-  const [driving, setDriving] = useState(false);
+  const [tour, setDriving] = useState(false);
   const [overview, setOverview] = useState(false);
   const lastSurfaceFocus = useRef<HTMLElement | null>(null);
   const [query, setQuery] = useState("");
@@ -393,7 +393,6 @@ export default function Portfolio({ projects }: { projects: Project[] }) {
     );
     const update = () => {
       setCompact(media.matches);
-      if (media.matches) setDriving(false);
     };
     const frame = requestAnimationFrame(update);
     media.addEventListener("change", update);
@@ -455,7 +454,6 @@ export default function Portfolio({ projects }: { projects: Project[] }) {
         : [...current.filter((item) => item !== id), id],
     );
   const restore = (id: AppId) => {
-    setDriving(false);
     focus(id);
     setMinimized((current) => current.filter((item) => item !== id));
     setOverview(false);
@@ -477,6 +475,15 @@ export default function Portfolio({ projects }: { projects: Project[] }) {
     restore(windowId);
   };
   const front = [...open].reverse().find((id) => !minimized.includes(id));
+  const driving =
+    tour && !front && !overview && !menu && !quickOpen && unlocked;
+  const openStop = (id: Destination) => {
+    contentRef.current?.scrollTo({ top: 0, behavior: "instant" });
+    if (id === "home") {
+      navigate("home");
+      restore("projects");
+    } else launch(id);
+  };
   const hasMaximizedWindow = Boolean(front && maximized.includes(front));
   const dockHidden = hasMaximizedWindow && !overview && !compact;
   useEffect(() => {
@@ -1112,7 +1119,7 @@ export default function Portfolio({ projects }: { projects: Project[] }) {
         inert={!unlocked}
         aria-hidden={!unlocked}
       >
-        <div inert={overview}>
+        <div hidden={driving} inert={overview}>
           <MobileAppBar
             title={
               front === "projects"
@@ -1137,15 +1144,21 @@ export default function Portfolio({ projects }: { projects: Project[] }) {
           <span>WORKSPACE</span>
         </div>
         <div ref={shortcuts} className="desktop-icons" inert={overview}>
-          {(driving ? destinations : desktopStops)
-            .map((id) => apps.find((app) => app.id === id)!)
+          {destinations
+            .map((id) =>
+              id === "home"
+                ? { id, name: "Home", icon: Home, color: "blue" }
+                : (apps.find(
+                    (app) => app.id === id,
+                  )! as (typeof apps)[number] & { id: Destination }),
+            )
             .map((app) => (
               <button
                 className="desktop-shortcut"
                 aria-label={app.name}
                 data-stop={app.id}
                 key={app.id}
-                onClick={() => launch(app.id)}
+                onClick={() => openStop(app.id)}
               >
                 <span className={`app-icon ${app.color}`}>
                   <app.icon size={34} strokeWidth={1.6} />
@@ -1154,24 +1167,16 @@ export default function Portfolio({ projects }: { projects: Project[] }) {
               </button>
             ))}
         </div>
-        {unlocked &&
-          !compact &&
-          !overview &&
-          !menu &&
-          !quickOpen &&
-          !hasMaximizedWindow &&
-          (!front || front === "projects") && (
-            <DesktopDrive
-              shortcuts={shortcuts}
-              driving={driving}
-              onDriving={setDriving}
-              onOpen={(id) => {
-                contentRef.current?.scrollTo({ top: 0, behavior: "instant" });
-                launch(id);
-              }}
-              reduced={reduced}
-            />
-          )}
+        {unlocked && (
+          <DesktopDrive
+            shortcuts={shortcuts}
+            driving={driving}
+            onDriving={setDriving}
+            onOpen={openStop}
+            reduced={reduced}
+            paused={Boolean(front || overview || menu || quickOpen)}
+          />
+        )}
         <div className="windows-layer" inert={overview || driving}>
           {open.map((id) => (
             <AppWindow
@@ -1255,7 +1260,7 @@ export default function Portfolio({ projects }: { projects: Project[] }) {
             <span className="dock-mobile-label">Apps</span>
           </button>
         </nav>
-        <div inert={overview}>
+        <div hidden={driving} inert={overview}>
           <MobileNavigation
             current={front === "projects" ? fileSection : front}
             expanded={overview}
@@ -1349,6 +1354,15 @@ export default function Portfolio({ projects }: { projects: Project[] }) {
               <>
                 <h1>Explore portfolio</h1>
                 <p>Sections and applications</p>
+                <button
+                  className="mobile-read-link"
+                  onClick={() => {
+                    setMinimized(open);
+                    setOverview(false);
+                  }}
+                >
+                  Return to town
+                </button>
               </>
             ) : (
               <>

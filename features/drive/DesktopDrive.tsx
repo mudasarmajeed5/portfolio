@@ -1,266 +1,170 @@
 "use client";
-
-import {
-  useCallback,
-  useEffect,
-  useEffectEvent,
-  useLayoutEffect,
-  useRef,
-  useState,
-  type RefObject,
-} from "react";
-import {
-  destinations,
-  directions,
-  move,
-  route,
-  nearest,
-  type Destination,
-  type Stop,
-} from "./drive";
-import Coupe from "./Coupe";
+import { useEffect, useRef, useState, type RefObject } from "react";
+import { world } from "./world";
+import { advance, spawn, stops } from "./town";
+import { directions, type Destination } from "./drive";
 import styles from "./DesktopDrive.module.css";
 
 type Props = {
   shortcuts: RefObject<HTMLDivElement | null>;
-  onOpen: (id: Destination) => void;
-  onDriving: (value: boolean) => void;
   driving: boolean;
+  paused: boolean;
   reduced: boolean;
+  onDriving: (v: boolean) => void;
+  onOpen: (id: Destination) => void;
 };
-
 export default function DesktopDrive({
   shortcuts,
-  onOpen,
-  onDriving,
   driving,
+  paused,
   reduced,
+  onDriving,
+  onOpen,
 }: Props) {
-  const openDestination = useEffectEvent((id: Destination) => onOpen(id));
-  const track = useRef<SVGPathElement>(null);
+  const canvas = useRef<HTMLCanvasElement>(null);
   const keys = useRef(new Set<string>());
-  const start = useRef<HTMLButtonElement>(null);
-  const arena = useRef<HTMLDivElement>(null);
-  const car = useRef<HTMLDivElement>(null);
-  const [target, setTarget] = useState<Stop | null>(null);
-  const [origin, setOrigin] = useState({ x: 56, y: 0 });
-  const enter = useCallback(() => {
-    const box = start.current?.querySelector("svg")?.getBoundingClientRect();
-    if (!box) return;
-    setTarget(null);
-    setOrigin({ x: box.left + box.width / 2, y: box.top + box.height / 2 });
-    onDriving(true);
-  }, [onDriving]);
-
+  const car = useRef(spawn());
+  const [scene, setScene] = useState<ReturnType<typeof world>>();
+  const [target, setTarget] = useState<Destination>();
   useEffect(() => {
-    if (driving) return;
-    const begin = (e: KeyboardEvent) => {
-      if (
-        e.ctrlKey ||
-        e.altKey ||
-        e.metaKey ||
-        e.repeat ||
-        e.defaultPrevented ||
-        !["w", "a", "s", "d"].includes(e.key.toLowerCase())
-      )
-        return;
-      if (
-        e.target instanceof Element &&
-        e.target.closest(
-          'input, textarea, select, [contenteditable="true"], [role="dialog"]',
-        )
-      )
-        return;
-      e.preventDefault();
-      keys.current.add(e.key.toLowerCase());
-      enter();
-    };
-    window.addEventListener("keydown", begin);
-    return () => window.removeEventListener("keydown", begin);
-  }, [driving, enter]);
-
-  useLayoutEffect(() => {
-    const area = arena.current,
-      vehicle = car.current,
-      locations = shortcuts.current;
-    if (!driving || !area || !vehicle || !locations) return;
-    const held = keys.current;
-    let position = { ...origin },
-      bounds = { x: 0, y: 0 };
-    let angle = 0,
-      frame = 0,
-      last = 0;
-    let stops: Stop[] = [];
-    let current: Stop | null = null;
-    const instant =
-      reduced || matchMedia("(prefers-reduced-motion: reduce)").matches;
-    const paint = (next: typeof position) => {
-      const dx = next.x - position.x,
-        dy = next.y - position.y;
-      if (dx || dy) {
-        const desired = (Math.atan2(dx, -dy) * 180) / Math.PI;
-        const delta = desired - angle;
-        angle += delta - 360 * Math.round(delta / 360);
-      }
-      position = next;
-      vehicle.style.transform = `translate3d(${position.x}px,${position.y}px,0)`;
-      vehicle.style.setProperty("--bearing", angle + "deg");
-      const nearby = nearest(position, stops);
-      if (nearby !== current) {
-        current = nearby;
-        setTarget(nearby);
-        locations
-          .querySelector("[data-arrived]")
-          ?.removeAttribute("data-arrived");
-        if (nearby)
-          locations
-            .querySelector(`[data-stop="${nearby.id}"]`)
-            ?.setAttribute("data-arrived", "");
-      }
-    };
-    const measure = () => {
-      const box = area.getBoundingClientRect();
-      bounds = { x: box.width, y: box.height };
-      stops = destinations.map((id) => {
-        const button = locations.querySelector<HTMLElement>(
-          `[data-stop="${id}"]`,
-        )!;
-        const icon = button.querySelector("span")!.getBoundingClientRect();
-        return {
-          id,
-          name: button.getAttribute("aria-label") ?? id,
-          x: icon.left + icon.width / 2 - box.left,
-          y: icon.top + icon.height / 2 - box.top,
-        };
-      });
-      track.current?.setAttribute("d", route(stops, bounds));
-      paint(move(position, held, 0, bounds));
-    };
-    position.y -= area.getBoundingClientRect().top;
-    measure();
-    area.focus({ preventScroll: true });
-    const tick = (time: number) => {
-      frame = 0;
-      if (!held.size) return;
-      const dt = Math.max(0, Math.min((time - last) / 1000, 0.04));
-      last = time;
-      paint(move(position, held, current ? dt * 0.42 : dt, bounds));
-      frame = requestAnimationFrame(tick);
-    };
-    function run() {
-      if (frame || !held.size) return;
-      last = performance.now();
-      // A quick tap moves the car even when keyup precedes the next frame.
-      paint(move(position, held, instant ? 0.07 : 0.045, bounds));
-      frame = requestAnimationFrame(tick);
-    }
-    const down = (event: KeyboardEvent) => {
-      if (event.ctrlKey || event.metaKey || event.altKey) return;
-      const key = event.key.toLowerCase();
-      if (key === "f" && current && !event.repeat) {
-        event.preventDefault();
-        openDestination(current.id);
-      }
-      if (!directions.has(key)) return;
-      event.preventDefault();
-      if (event.repeat) return;
-      held.add(key);
-      run();
-    };
-    const up = (event: KeyboardEvent) => {
-      held.delete(event.key.toLowerCase());
-      if (!held.size) stop();
-    };
-    function stop() {
-      held.clear();
+    const node = canvas.current!,
+      icons = shortcuts.current!;
+    if (
+      !node.getContext("webgl2", {
+        alpha: false,
+        antialias: innerWidth >= 760 && navigator.hardwareConcurrency >= 6,
+      })
+    )
+      return;
+    const view = world(node, icons);
+    icons.classList.add("mapped");
+    const frame = requestAnimationFrame(() => setScene(view));
+    return () => {
       cancelAnimationFrame(frame);
-      frame = 0;
-    }
-    run();
+      view.dispose();
+      icons.classList.remove("mapped");
+    };
+  }, [shortcuts]);
+  useEffect(() => {
+    if (!scene) return;
+    const held = keys.current,
+      c = car.current;
+    let last = performance.now(),
+      frame = 0,
+      near: Destination | undefined;
+    const clear = () => {
+      held.clear();
+      c.v = c.side = c.turn = 0;
+      c.brake = c.drift = false;
+    };
+    const tick = (now: number) => {
+      const dt = Math.min(0.1, (now - last) / 1000);
+      last = now;
+      if (driving) advance(c, held, dt, scene.solids);
+      const stop = driving
+        ? stops.find((s) => Math.hypot(s.x - c.x, s.z - c.z) < 8)?.id
+        : undefined;
+      if (stop !== near || !driving) {
+        near = stop;
+        setTarget(stop);
+        shortcuts.current
+          ?.querySelectorAll<HTMLElement>("[data-stop]")
+          .forEach((b) =>
+            b.toggleAttribute("data-arrived", b.dataset.stop === stop),
+          );
+      }
+      scene.draw(c, driving, dt, reduced);
+      if (driving) frame = requestAnimationFrame(tick);
+    };
+    const resize = () => {
+      if (!driving) tick(performance.now());
+    };
+    const down = (e: KeyboardEvent) => {
+      if (
+        paused ||
+        e.ctrlKey ||
+        e.metaKey ||
+        e.altKey ||
+        e.defaultPrevented ||
+        e.repeat
+      )
+        return;
+      const k = e.key.toLowerCase();
+      if (driving && near && ["e", "f"].includes(k)) {
+        e.preventDefault();
+        onOpen(near);
+        return;
+      }
+      if (!directions.has(k) && !(driving && k === " ")) return;
+      e.preventDefault();
+      held.add(k);
+      if (!driving) onDriving(true);
+    };
+    const up = (e: KeyboardEvent) => held.delete(e.key.toLowerCase());
+    if (!driving) clear();
+    tick(last);
+    window.addEventListener("resize", resize);
+    window.addEventListener("blur", clear);
     window.addEventListener("keydown", down);
     window.addEventListener("keyup", up);
-    window.addEventListener("blur", stop);
-    window.addEventListener("resize", measure);
     return () => {
-      stop();
-      locations
-        .querySelector("[data-arrived]")
-        ?.removeAttribute("data-arrived");
+      cancelAnimationFrame(frame);
+      window.removeEventListener("resize", resize);
+      window.removeEventListener("blur", clear);
       window.removeEventListener("keydown", down);
       window.removeEventListener("keyup", up);
-      window.removeEventListener("blur", stop);
-      window.removeEventListener("resize", measure);
     };
-  }, [driving, origin, shortcuts, reduced]);
-
-  if (!driving)
+  }, [scene, driving, paused, reduced, onDriving, onOpen, shortcuts]);
+  function pad(key: string, label: string, icon: string) {
     return (
       <button
-        className={styles.parked}
-        ref={start}
-        onClick={enter}
-        aria-label="Drive around the desktop"
-        title="Drive with WASD or arrow keys"
+        aria-label={label}
+        onPointerDown={(e) => {
+          e.currentTarget.setPointerCapture(e.pointerId);
+          keys.current.add(key);
+        }}
+        onLostPointerCapture={() => keys.current.delete(key)}
       >
-        <Coupe />
-        <span>
-          Drive <kbd>WASD</kbd>
-        </span>
+        {icon}
       </button>
     );
+  }
   return (
     <>
-      <svg
-        className={styles.route}
-        aria-hidden="true"
-        width="100%"
-        height="100%"
-        fill="none"
-      >
-        <defs>
-          <path id="drive-route" ref={track} />
-        </defs>
-        <use
-          href="#drive-route"
-          stroke="#fff"
-          strokeOpacity=".38"
-          strokeWidth="66"
-        />
-        <use href="#drive-route" stroke="#26302f" strokeWidth="62" />
-        <use
-          href="#drive-route"
-          stroke="#fcde94"
-          strokeWidth="2"
-          strokeDasharray="14 12"
-        />
-      </svg>
-      <div
-        ref={arena}
-        className={styles.arena}
-        tabIndex={-1}
-        role="group"
-        aria-label="Drive to a folder using WASD or the arrow keys. Press F to open it, or Escape to leave."
-      >
-        <div ref={car} className={styles.car}>
-          <Coupe />
-        </div>
-        <div className={styles.controls}>
-          <span role="status">
-            {target ? (
-              <button onClick={() => onOpen(target.id)}>
-                <kbd>F</kbd> Open {target.name}
-              </button>
-            ) : (
-              <>
-                <kbd>WASD</kbd> or arrow keys · Drive to a folder
-              </>
-            )}
-          </span>
-          <button onClick={() => onDriving(false)}>
-            <kbd>Esc</kbd> Exit
+      <canvas ref={canvas} className={styles.world} aria-hidden />
+      {scene &&
+        !paused &&
+        (driving ? (
+          <div className={styles.hud}>
+            <div className={styles.controls}>
+              <span>WASD · Arrows &nbsp; / &nbsp; Space to drift</span>
+              {target && (
+                <button className={styles.open} onClick={() => onOpen(target)}>
+                  E — Open{" "}
+                  {target === "about"
+                    ? "About me"
+                    : target[0].toUpperCase() + target.slice(1)}
+                </button>
+              )}
+              <button onClick={() => onDriving(false)}>Exit</button>
+            </div>
+            <div className={styles.pad}>
+              <div>
+                {pad("a", "Steer left", "←")}
+                {pad("d", "Steer right", "→")}
+              </div>
+              <div>
+                {pad(" ", "Handbrake", "Ⅱ")}
+                {pad("s", "Brake and reverse", "↓")}
+                {pad("w", "Accelerate", "↑")}
+              </div>
+            </div>
+          </div>
+        ) : (
+          <button className={styles.start} onClick={() => onDriving(true)}>
+            Drive <kbd>W</kbd>
           </button>
-        </div>
-      </div>
+        ))}
     </>
   );
 }
