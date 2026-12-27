@@ -138,7 +138,6 @@ export function world(
   const buttons = Array.from(
     icons.querySelectorAll<HTMLElement>("[data-stop]"),
   );
-  const snowView = { x: 0, z: 0, scale: 1 };
   function draw(
     c: Car,
     driving: boolean,
@@ -169,9 +168,6 @@ export function world(
     cz +=
       ((driving ? c.z - Math.cos(c.yaw) * c.v * 0.26 : -2 + 20 / scale) - cz) *
       ease;
-    snowView.x = cx;
-    snowView.z = cz;
-    snowView.scale = scale;
     Object.assign(camera, {
       left: -w / 2 / scale,
       right: w / 2 / scale,
@@ -262,7 +258,6 @@ export function world(
   }
   return {
     draw,
-    snowView,
     solids,
     dispose() {
       scene.traverse((o) => {
