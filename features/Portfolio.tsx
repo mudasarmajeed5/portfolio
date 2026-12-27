@@ -361,8 +361,10 @@ export default function Portfolio({ projects }: { projects: Project[] }) {
   const { location, navigate, back, forward, canBack, canForward } =
     usePortfolioNavigation();
   const fileSection = location.section;
-  const selected =
-    projects.find((project) => project.slug === location.projectSlug) || null;
+  const projectIndex = projects.findIndex(
+    (project) => project.slug === location.projectSlug,
+  );
+  const selected = projects[projectIndex] ?? null;
   const {
     enabled: soundEnabled,
     play: playSound,
@@ -701,7 +703,32 @@ export default function Portfolio({ projects }: { projects: Project[] }) {
             ) : fileSection !== "projects" ? (
               content(fileSection)
             ) : selected ? (
-              <ProjectDocument project={selected} />
+              <>
+                <ProjectDocument project={selected} />
+                <nav className="project-pager" aria-label="Browse projects">
+                  {projects[projectIndex - 1] && (
+                    <button
+                      onClick={() =>
+                        navigate("projects", projects[projectIndex - 1].slug)
+                      }
+                    >
+                      <ArrowLeft size={16} />
+                      {projects[projectIndex - 1].title}
+                    </button>
+                  )}
+                  {projects[projectIndex + 1] && (
+                    <button
+                      className="next-project"
+                      onClick={() =>
+                        navigate("projects", projects[projectIndex + 1].slug)
+                      }
+                    >
+                      {projects[projectIndex + 1].title}
+                      <ArrowRight size={16} />
+                    </button>
+                  )}
+                </nav>
+              </>
             ) : (
               <>
                 <div className="folder-heading">

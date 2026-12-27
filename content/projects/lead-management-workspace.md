@@ -1,14 +1,20 @@
 ---
 title: LeadPulse (Nescon)
 liveUrl: https://nescon.vercel.app
-category: Sales & operations
-description: A sales team handling a high volume of WhatsApp conversations needed a way to spot interested buyers and follow up on time.
+category: AI sales & operations
+description: A WhatsApp sales copilot that ranks leads, suggests the next step and drafts replies for staff to review.
 technologies: Gemini · OpenRouter · WhatsApp
 ---
-## My contribution
+## Keeping track of sales conversations
 
-I built an internal platform that connects lead ownership, messaging, payments and scheduling. I added an AI copilot with output validation, caching, rate limits and personal data redaction.
+I built LeadPulse for a mid-sized company handling a high volume of leads and WhatsApp messages. The platform connects the sales team's CRM, messaging, payments and scheduling in one place.
+
+## How the copilot works
+
+The copilot scores buying interest from 0 to 100 and groups leads as hot, warm or cold. Staff see a conversation summary, the signals behind the score and a suggested next step. They can choose from three draft replies before sending a response.
+
+I used Gemini by default and made OpenRouter configurable. LeadPulse removes names, phone numbers, email addresses and links before sending messages to the model. It also validates responses, caches results and limits requests.
 
 ## Result
 
-Staff can see a buying interest score from 0 to 100, review the signals behind it and choose from three draft replies. Missed acknowledgments trigger escalation and reassignment.
+Each lead has an owner and an acknowledgment deadline. When a deadline passes or the owner is away, escalation, reassignment and recovery queues give the team a way to pick up the conversation.

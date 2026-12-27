@@ -7,6 +7,7 @@ export type Project = {
   kind: string;
   text: string;
   tech: string;
+  period?: string;
   image?: string;
   repository?: string;
   liveUrl?: string;
@@ -48,6 +49,7 @@ export async function getProjects(): Promise<Project[]> {
         kind: fields.category || "Project",
         text: fields.description || paragraph,
         tech: fields.technologies || "",
+        period: fields.period,
         image: fields.image,
         repository: fields.repository,
         liveUrl: fields.liveUrl,

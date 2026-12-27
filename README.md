@@ -39,7 +39,7 @@ More details about the work and its results.
 ![A screen from the project](/projects/my-project/screen.jpg)
 ```
 
-Metadata uses one scalar value per line. `title`, `category`, `technologies`, `image`, `liveUrl`, `repository`, and `description` are supported. The first paragraph supplies the description when it is omitted. Body paragraphs and standalone Markdown images appear inside the opened folder.
+Metadata uses one scalar value per line. `title`, `category`, `technologies`, `image`, `period`, `liveUrl`, `repository`, and `description` are supported. The first paragraph supplies the description when it is omitted. Body paragraphs and standalone Markdown images appear inside the opened folder.
 
 Place local images in `public/projects/my-project/`. A missing cover or body image shows a styled placeholder. Adding the referenced file makes it appear on the next page load after deployment; no component changes are needed. Rebuild and deploy after changing Markdown content or adding assets.
 

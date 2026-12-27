@@ -33,8 +33,11 @@ export default function NavigationHint({
   const seen = useRef(new Set<Hint>());
   const [hint, setHint] = useState<Hint | null>(null);
   useEffect(() => {
-    if (!active || seen.current.has(context)) return;
     const frame = requestAnimationFrame(() => {
+      if (!active || seen.current.has(context)) {
+        setHint(null);
+        return;
+      }
       seen.current.add(context);
       setHint(context);
     });

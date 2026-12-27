@@ -5,6 +5,7 @@ import Image from "next/image";
 import { FolderOpen, Mail } from "lucide-react";
 import dynamic from "next/dynamic";
 const SkillsMap = dynamic(() => import("./skills/SkillsMap"));
+import ProjectFolder from "./ProjectFolder";
 import type { Project } from "@/lib/projects";
 
 export function Cover({ image, title }: { image?: string; title: string }) {
@@ -38,31 +39,40 @@ export function ProjectDocument({ project }: { project: Project }) {
           title={project.title}
         />
       )}
-      <h1>{project.title}</h1>
-      <p>{project.text}</p>
-      <div className="project-actions">
-        {project.liveUrl && (
-          <a
-            className="primary"
-            href={project.liveUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-            aria-label={`Visit ${project.title} live app (opens in a new tab)`}
-          >
-            Visit live app ↗
-          </a>
-        )}
-        {project.repository && (
-          <a
-            className="project-source"
-            href={project.repository}
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            View source on GitHub ↗
-          </a>
-        )}
-      </div>
+      <header className="project-header">
+        <ProjectFolder slug={project.slug} />
+        <div className="project-title">
+          <h1>{project.title}</h1>
+          <span>
+            {project.kind}
+            {project.period && " · " + project.period}
+          </span>
+        </div>
+        <div className="project-actions">
+          {project.liveUrl && (
+            <a
+              className="primary"
+              href={project.liveUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label={`Visit ${project.title} live app (opens in a new tab)`}
+            >
+              Visit live app ↗
+            </a>
+          )}
+          {project.repository && (
+            <a
+              className="project-source"
+              href={project.repository}
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              GitHub ↗
+            </a>
+          )}
+        </div>
+      </header>
+      <p className="project-summary">{project.text}</p>
       <div className="skill-chips">
         {project.tech.split("·").map((t) => (
           <span key={t}>{t.trim()}</span>
