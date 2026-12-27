@@ -1,4 +1,5 @@
 "use client";
+import { email, summary } from "./profile";
 
 import {
   useEffect,
@@ -803,11 +804,7 @@ export default function Portfolio({ projects }: { projects: Project[] }) {
             Mudassar Majeed
             <span>Software Engineer · Full-Stack & AI Applications</span>
           </h1>
-          <p>
-            I build web applications and AI tools with TypeScript, Next.js,
-            Node.js and Bun. My work connects sales conversations to follow-ups
-            and construction plans to cost estimates.
-          </p>
+          <p>{summary}</p>
           <div className="welcome-actions">
             <button className="primary" onClick={() => launch("projects")}>
               <Folder size={17} /> Explore my projects
@@ -819,7 +816,7 @@ export default function Portfolio({ projects }: { projects: Project[] }) {
           </div>
           <AboutEngineering />
           <div className="welcome-footer">
-            <a href="mailto:mudasarmajeed5@proton.me">Email</a>
+            <a href={`mailto:${email}`}>Email</a>
             <a href="https://github.com/mudasarmajeed5">GitHub ↗</a>
             <a href="https://linkedin.com/in/mudasarmajeed5">LinkedIn ↗</a>
           </div>

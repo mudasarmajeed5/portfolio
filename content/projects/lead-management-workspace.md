@@ -1,20 +1,18 @@
 ---
-title: LeadPulse (Nescon)
+title: LeadPulse
 liveUrl: https://nescon.vercel.app
-category: AI sales & operations
-description: A WhatsApp sales copilot that ranks leads, suggests the next step and drafts replies for staff to review.
-technologies: Gemini · OpenRouter · WhatsApp
+category: AI sales automation
+description: Ranks leads and sends WhatsApp replies automatically when confidence is high. Salespeople can review other replies in one click.
+technologies: WhatsApp · CRM · AI scoring
 ---
-## Keeping track of sales conversations
+## Connecting the sales workflow
 
-I built LeadPulse for a mid-sized company handling a high volume of leads and WhatsApp messages. The platform connects the sales team's CRM, messaging, payments and scheduling in one place.
+I built a sales autopilot that connects WhatsApp conversations to the company’s CRM, payments and scheduling. It validates each sale with little manual effort.
 
-## How the copilot works
+## Deciding when to reply
 
-The copilot scores buying interest from 0 to 100 and groups leads as hot, warm or cold. Staff see a conversation summary, the signals behind the score and a suggested next step. They can choose from three draft replies before sending a response.
-
-I used Gemini by default and made OpenRouter configurable. LeadPulse removes names, phone numbers, email addresses and links before sending messages to the model. It also validates responses, caches results and limits requests.
+LeadPulse scores buying interest from 0 to 100 and ranks leads. A separate confidence score determines which replies can go out automatically and which need a salesperson’s review.
 
 ## Result
 
-Each lead has an owner and an acknowledgment deadline. When a deadline passes or the owner is away, escalation, reassignment and recovery queues give the team a way to pick up the conversation.
+Customers get relevant replies quickly, and salespeople can respond in one click. The system validates model outputs, redacts personal information and uses caching and rate limits to control requests.

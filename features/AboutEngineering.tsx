@@ -2,23 +2,24 @@ export function AboutEngineering() {
   return (
     <div className="engineering-profile">
       <div className="engineering-heading">
-        <h2>Engineering experience</h2>
+        <h2>What I’ve shipped</h2>
       </div>
       <div className="engineering-grid">
         <section className="engineering-card">
-          <h3>2+ years building web applications</h3>
+          <h3>41 AI agents in a healthcare platform</h3>
           <p>
-            At Carbonrepro, I led five frontend developers and integrated AI
-            agents into patient intake and receptionist workflows using Next.js,
-            Flask and WebRTC.
+            At Carbonrepro, I led five frontend developers and built a morning
+            digest that emails doctors a briefing on their patients and
+            schedule.
           </p>
         </section>
         <section className="engineering-card">
-          <h3>Leading a backend team</h3>
+          <h3>Client workflows with human approval</h3>
           <p>
-            At Khuda Hafiz, I led eight interns and built authenticated REST
-            APIs in TypeScript and Express. I received the Best Intern award
-            among 12 developers.
+            At DevForest AI, I worked with clients to decide which tasks their
+            agents could handle automatically and which decisions needed a
+            person’s approval. I built and deployed those workflows inside their
+            applications.
           </p>
         </section>
       </div>

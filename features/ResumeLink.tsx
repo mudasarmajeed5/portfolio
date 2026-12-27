@@ -5,7 +5,7 @@ export default function ResumeLink() {
     <a
       className="resume-link"
       download="Mudassar_Majeed_Resume.pdf"
-      href="/Mudassar_Majeed_Resume-2.pdf"
+      href="/mudassar_majeed.pdf"
     >
       <Download size={17} /> Download résumé
     </a>

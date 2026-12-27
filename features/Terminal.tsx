@@ -1,4 +1,5 @@
 "use client";
+import { email, summary } from "./profile";
 
 import { useEffect, useRef, useState } from "react";
 import type { Project } from "@/lib/projects";
@@ -21,10 +22,7 @@ export default function Terminal({
   }, [lines]);
   const commands = new Map([
     ["help", "about    skills    projects    contact    clear"],
-    [
-      "about",
-      "Mudassar Majeed · Software Engineer\nI build full-stack web applications and AI tools with TypeScript, Next.js, Node.js and Bun.",
-    ],
+    ["about", `Mudassar Majeed · Software Engineer\n${summary}`],
     [
       "skills",
       skillGroups
@@ -38,14 +36,13 @@ export default function Terminal({
       "projects",
       projects
         .map(
-          (p) =>
-            p.title + " — " + p.text + "\n" + (p.liveUrl || p.repository || ""),
+          (p) => p.title + " — " + p.text + (p.liveUrl ? "\n" + p.liveUrl : ""),
         )
         .join("\n\n"),
     ],
     [
       "contact",
-      "mudasarmajeed5@proton.me\ngithub.com/mudasarmajeed5\nlinkedin.com/in/mudasarmajeed5",
+      `${email}\ngithub.com/mudasarmajeed5\nlinkedin.com/in/mudasarmajeed5`,
     ],
   ]);
   return (

@@ -58,9 +58,9 @@ export async function getProjects(): Promise<Project[]> {
     }),
   );
   const order = [
-    "lead-management-workspace",
+    "mortego",
     "construction-ai",
-    "civicconnect",
+    "lead-management-workspace",
     "gcr-pro",
   ];
   return projects.sort((a, b) => order.indexOf(a.slug) - order.indexOf(b.slug));

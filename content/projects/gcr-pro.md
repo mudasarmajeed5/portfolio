@@ -3,17 +3,17 @@ title: GCR Pro
 repository: https://github.com/mudasarmajeed5/gcr-pro
 liveUrl: https://gcr-pro.vercel.app
 category: Education
-description: A Next.js application that connects Google Classroom with 20 other Google APIs through a modular backend.
-technologies: Next.js · TypeScript · Google APIs
+description: A Google Classroom platform used by universities and students, load-tested with 10,000 concurrent users.
+technologies: Google APIs · Redis · Gemini · Groq · Autocannon
 ---
-## Connecting 21 Google APIs
+## Connecting university coursework
 
-I integrated Google Classroom and 20 other Google APIs in a Next.js and TypeScript application. The challenge was keeping the application responsive when a view needed data from several services.
+I integrated Google Classroom, Drive, Gmail and other Google APIs in a modular backend that serves multiple institutions.
 
-## My contribution
+## Handling assignment work
 
-I organized the integrations into backend modules. When requests were independent, I ran them in parallel so one service could start responding while another was still working. I also cached results so repeated requests could reuse data.
+The platform uses Redis, queues and background jobs to process assignments with Gemini, Groq and other models. Independent requests run in parallel, and cached results reduce repeated calls.
 
 ## Result
 
-Parallel requests reduced the time spent waiting for multiple services in sequence. Caching avoided repeat calls when the backend already had the data it needed.
+Universities and students use GCR Pro today. I tested the platform under a simulated load of 10,000 concurrent users with Autocannon.

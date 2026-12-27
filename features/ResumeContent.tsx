@@ -1,4 +1,5 @@
 "use client";
+import { email, jobs } from "./profile";
 
 import { useState } from "react";
 import Image from "next/image";
@@ -48,29 +49,31 @@ export function ProjectDocument({ project }: { project: Project }) {
             {project.period && " · " + project.period}
           </span>
         </div>
-        <div className="project-actions">
-          {project.liveUrl && (
-            <a
-              className="primary"
-              href={project.liveUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              aria-label={`Visit ${project.title} live app (opens in a new tab)`}
-            >
-              Visit live app ↗
-            </a>
-          )}
-          {project.repository && (
-            <a
-              className="project-source"
-              href={project.repository}
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              GitHub ↗
-            </a>
-          )}
-        </div>
+        {(project.liveUrl || project.repository) && (
+          <div className="project-actions">
+            {project.liveUrl && (
+              <a
+                className="primary"
+                href={project.liveUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label={`Visit ${project.title} live app (opens in a new tab)`}
+              >
+                Visit live app ↗
+              </a>
+            )}
+            {project.repository && (
+              <a
+                className="project-source"
+                href={project.repository}
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                GitHub ↗
+              </a>
+            )}
+          </div>
+        )}
       </header>
       <p className="project-summary">{project.text}</p>
       <div className="skill-chips">
@@ -108,40 +111,12 @@ export function ProjectDocument({ project }: { project: Project }) {
   );
 }
 export function ExperienceContent() {
-  const jobs = [
-    {
-      date: "Jul 2026 – Sep 2026",
-      role: "Software Engineer Intern",
-      company: "Carbonrepro · Houston, Texas, US",
-      items: [
-        "Coordinated a five-person frontend team through feature development, code reviews, and Git workflows.",
-        "Integrated AI healthcare agents with Next.js, Python/Flask, and WebRTC for patient intake and receptionist workflows.",
-      ],
-    },
-    {
-      date: "Jul 2025 – Sep 2025",
-      role: "Backend Developer",
-      company: "Khuda Hafiz · Islamabad",
-      items: [
-        "Built REST APIs, authentication, and external integrations with Node.js, Express, and TypeScript.",
-        "Led eight developer interns and received the Best Intern award among 12 developers.",
-      ],
-    },
-    {
-      date: "January 2025 – April 2026",
-      role: "Frontend Developer",
-      company: "DHA Gujranwala · Gujranwala (Remote)",
-      items: [
-        "Built responsive React interfaces for the web platform, working directly with the Director of Marketing.",
-        "Created reusable frontend components and connected business REST APIs to customer-facing workflows.",
-      ],
-    },
-  ];
   return (
     <article className="document-app">
       <h1>Experience</h1>
       <p className="muted">
-        Frontend delivery, backend APIs, and full-stack product development.
+        3+ years building production web applications with TypeScript and
+        Node.js.
       </p>
       <div className="experience-layout">
         <div className="experience-list">
@@ -169,12 +144,19 @@ export function SkillsContent({ reduced = false }: { reduced?: boolean }) {
     <article className="document-app">
       <h1>Skills & education</h1>
       <p className="muted">
-        Four connected disciplines, from interface to infrastructure.
+        Explore the tools and practices I use in production and at home.
       </p>
       <SkillsMap reducedMotion={reduced} />
       <div className="education">
-        <strong>Air University Islamabad</strong>
-        <p>B.S. Software Engineering · CGPA 3.30 · 2024</p>
+        <h2>Self-hosted infrastructure</h2>
+        <p>
+          I run a Linux home lab around the clock for my household and friends.
+          I manage the containers, networking, firewalls and access controls for
+          services including open-source cloud storage and photo management.
+        </p>
+        <h2>Education</h2>
+        <strong>Air University, Islamabad</strong>
+        <p>B.S. Software Engineering</p>
       </div>
     </article>
   );
@@ -191,8 +173,8 @@ export function ContactContent() {
         <br />
         I’d love to hear about it.
       </p>
-      <a className="primary" href="mailto:mudasarmajeed5@proton.me">
-        <Mail size={17} /> mudasarmajeed5@proton.me
+      <a className="primary" href={`mailto:${email}`}>
+        <Mail size={17} /> {email}
       </a>
       <div className="contact-links">
         <a

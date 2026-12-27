@@ -1,19 +1,19 @@
 ---
 title: Construction AI
 liveUrl: https://app.fulltakeoff.com
-category: Construction automation
+category: Estimating & procurement
 period: Aug 2026 – Oct 2026
-description: A construction platform that turns measurements from building plans into priced quantities and progress-based billing.
-technologies: TypeScript · Gemini · PostgreSQL · Express · Drizzle ORM · Next.js
+description: Turns construction drawings into quotes and vendor requests, saving roughly $5,000 a month.
+technologies: Gemini Vision · Cost-code matching · Geometry
 ---
-## From plan sheets to estimates
+## From drawings to a quotation
 
-Construction agencies use the same quantities when preparing a bid, ordering materials and billing for completed work. I built the links between those stages in a platform that also handles bid intake, compliance and claims.
+I built a pipeline that turns uploaded construction drawings into a material list, matches items to a catalog and calculates costs. The final quotation includes an estimated timeline.
 
 ## Measuring and pricing the work
 
-I combined Gemini's visual detections with geometry-based wall measurements. The pipeline checks the cost code assigned to each measured item so the estimate can pair a quantity with the right price.
+The system combines Gemini’s visual detections with geometry-based wall measurements. It checks cost codes against the detected items before pricing them.
 
 ## Result
 
-I linked each measurement and cost code to the quantity of work completed. The platform uses weighted milestones to calculate progress and variance, then carries those figures into the schedule of values and the contractor's payment application.
+The system emails vendors automatically about the materials each project needs. Automating estimating and procurement saves roughly $5,000 per month.

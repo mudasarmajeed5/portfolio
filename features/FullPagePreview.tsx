@@ -1,4 +1,5 @@
 "use client";
+import { email, summary } from "./profile";
 import { useAppearance } from "./hooks/useAppearance";
 import { useReveal } from "./hooks/useReveal";
 import Link from "next/link";
@@ -33,16 +34,12 @@ export default function FullPagePreview({ projects }: { projects: Project[] }) {
           Mudassar Majeed
           <span>Software Engineer · Full-Stack &amp; AI Applications</span>
         </h1>
-        <p>
-          I build web applications and AI tools with TypeScript, Next.js,
-          Node.js and Bun. My work ranges from a WhatsApp sales copilot to
-          software that turns construction plans into estimates.
-        </p>
+        <p>{summary}</p>
         <a className="primary" href="#projects">
           Explore {projects.length} projects ↗
         </a>{" "}
         <ResumeLink />{" "}
-        <a className="preview-contact" href="mailto:mudasarmajeed5@proton.me">
+        <a className="preview-contact" href={`mailto:${email}`}>
           <Mail size={17} /> Let’s talk
         </a>
       </section>

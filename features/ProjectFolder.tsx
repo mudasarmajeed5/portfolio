@@ -11,7 +11,7 @@ import {
 const folders: Record<string, [LucideIcon, string]> = {
   "lead-management-workspace": [MessageSquareText, "#81d8b4"],
   "construction-ai": [HardHat, "#efbf75"],
-  civicconnect: [Landmark, "#98c4f9"],
+  mortego: [Landmark, "#98c4f9"],
   "gcr-pro": [GraduationCap, "#efa995"],
 };
 

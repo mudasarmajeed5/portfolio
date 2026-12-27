@@ -25,7 +25,7 @@ export const metadata: Metadata = {
   metadataBase: new URL("https://imudassar.me"),
   title: "Mudassar Majeed | Software Engineer · Full-Stack & AI Applications",
   description:
-    "Mudassar Majeed builds full-stack business software with TypeScript, Node.js, Next.js, and PostgreSQL. Explore projects, experience, and contact details.",
+    "Mudassar Majeed is a full-stack software engineer with 3+ years building TypeScript and Node.js applications for healthcare, sales, education and procurement.",
 };
 
 export default function RootLayout({
