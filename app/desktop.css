@@ -1189,3 +1189,88 @@ html {
     justify-content: center;
   }
 }
+
+/* Driving temporarily clears the workspace without closing any apps. */
+.windows-layer {
+  transition: opacity 0.16s ease-out;
+}
+.driving .windows-layer,
+.driving .dock,
+.driving .desktop-lock-handle {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+.driving .desktop-icons {
+  z-index: 5;
+  display: grid;
+  inset: 34px 0 76px;
+  padding-left: 10px;
+  padding-top: clamp(30px, 7vh, 54px);
+  align-content: start;
+  gap: clamp(0px, 3vh, 28px);
+  pointer-events: none;
+}
+.driving .desktop-label {
+  display: none;
+}
+.driving .desktop-shortcut {
+  pointer-events: auto;
+  position: relative;
+  width: 92px;
+  border: 1px dashed #ffffff8a;
+  background: #172221e6;
+  border-radius: 16px;
+}
+.driving .desktop-shortcut::after {
+  position: absolute;
+  left: 100%;
+  margin-left: 10px;
+  top: 50%;
+  transform: translateY(-50%);
+  background: #14211ef2;
+  color: white;
+  padding: 6px 12px;
+  font-size: 13px;
+  border-radius: 16px;
+  white-space: nowrap;
+}
+.driving .desktop-shortcut[data-stop="about"],
+.driving .desktop-shortcut[data-stop="skills"],
+.driving .desktop-shortcut[data-stop="snake"] {
+  position: absolute;
+  top: clamp(30px, 7vh, 54px);
+  left: calc(37% - 46px);
+}
+.driving .desktop-shortcut[data-stop="skills"] {
+  top: 32%;
+  left: calc(78% - 46px);
+}
+.driving .desktop-shortcut[data-stop="snake"] {
+  top: 64%;
+  left: calc(69% - 46px);
+}
+.driving .desktop-shortcut[data-arrived] {
+  outline: 2px solid #ffcf65;
+  outline-offset: -2px;
+  background: #332200cc;
+  box-shadow: 0 0 0 4px #ffcf6538;
+}
+.driving .desktop-shortcut[data-arrived]::after {
+  content: "F  ·  Open " attr(aria-label);
+}
+@media (max-height: 460px) {
+  .driving .desktop-icons {
+    grid-template-columns: repeat(6, 92px);
+    justify-content: space-around;
+    padding: 20px 0 0;
+    gap: 0;
+  }
+  .driving .desktop-icons .desktop-shortcut[data-stop] {
+    position: relative;
+    inset: auto;
+  }
+  .driving .desktop-shortcut::after {
+    display: none;
+  }
+}

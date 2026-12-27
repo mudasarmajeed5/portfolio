@@ -50,6 +50,7 @@ import {
 import dynamic from "next/dynamic";
 import ResumeLink from "./ResumeLink";
 import ProjectFolder from "./ProjectFolder";
+import { desktopStops, destinations } from "./drive/drive";
 import { useAppearance, themes, accents } from "./hooks/useAppearance";
 import {
   usePortfolioNavigation,
@@ -61,6 +62,7 @@ import MobileAppBar from "./navigation/MobileAppBar";
 import { AboutEngineering } from "./AboutEngineering";
 import { useSwipeAction } from "./hooks/useSwipeAction";
 
+const DesktopDrive = dynamic(() => import("./drive/DesktopDrive"));
 const Snake = dynamic(() => import("./Snake"));
 const Terminal = dynamic(() => import("./Terminal"));
 
@@ -379,6 +381,8 @@ export default function Portfolio({ projects }: { projects: Project[] }) {
   };
   const [minimized, setMinimized] = useState<AppId[]>([]);
   const [maximized, setMaximized] = useState<AppId[]>([]);
+  const shortcuts = useRef<HTMLDivElement>(null);
+  const [driving, setDriving] = useState(false);
   const [overview, setOverview] = useState(false);
   const lastSurfaceFocus = useRef<HTMLElement | null>(null);
   const [query, setQuery] = useState("");
@@ -387,7 +391,10 @@ export default function Portfolio({ projects }: { projects: Project[] }) {
     const media = window.matchMedia(
       "(max-width: 759px), (pointer: coarse) and (max-height: 500px)",
     );
-    const update = () => setCompact(media.matches);
+    const update = () => {
+      setCompact(media.matches);
+      if (media.matches) setDriving(false);
+    };
     const frame = requestAnimationFrame(update);
     media.addEventListener("change", update);
     return () => {
@@ -415,6 +422,7 @@ export default function Portfolio({ projects }: { projects: Project[] }) {
   const dark = theme === "mint";
   const toggleMode = () => update({ theme: dark ? "blue" : "mint" });
   const lock = () => {
+    setDriving(false);
     playSound("lock");
     setUnlocked(false);
     setOverview(false);
@@ -447,6 +455,7 @@ export default function Portfolio({ projects }: { projects: Project[] }) {
         : [...current.filter((item) => item !== id), id],
     );
   const restore = (id: AppId) => {
+    setDriving(false);
     focus(id);
     setMinimized((current) => current.filter((item) => item !== id));
     setOverview(false);
@@ -484,11 +493,13 @@ export default function Portfolio({ projects }: { projects: Project[] }) {
         setUnlocked(true);
       }
       if (event.key === "Escape") {
+        setDriving(false);
         setOverview(false);
         setMenu(null);
         setQuery("");
       }
       if (!unlocked || event.repeat) return;
+      if (driving && event.ctrlKey) setDriving(false);
       if (event.ctrlKey && event.key.toLowerCase() === "k") {
         event.preventDefault();
         quick.current?.hidePopover();
@@ -515,13 +526,14 @@ export default function Portfolio({ projects }: { projects: Project[] }) {
     };
     window.addEventListener("keydown", key);
     return () => window.removeEventListener("keydown", key);
-  }, [unlocked, playSound, open, front, overview]);
+  }, [unlocked, playSound, open, front, overview, driving]);
   useEffect(() => {
     const handleNavigation = (event: KeyboardEvent) => {
       if (
         !unlocked ||
         overview ||
         front !== "projects" ||
+        driving ||
         event.defaultPrevented ||
         event.ctrlKey ||
         event.metaKey ||
@@ -546,7 +558,7 @@ export default function Portfolio({ projects }: { projects: Project[] }) {
     };
     window.addEventListener("keydown", handleNavigation);
     return () => window.removeEventListener("keydown", handleNavigation);
-  }, [unlocked, overview, front, canBack, canForward, back, forward]);
+  }, [unlocked, overview, front, canBack, canForward, back, forward, driving]);
   const content = (id: AppId) => {
     if (id === "projects")
       return (
@@ -927,6 +939,7 @@ export default function Portfolio({ projects }: { projects: Project[] }) {
         )
           return;
         event.preventDefault();
+        setDriving(false);
         setMenu({
           x: Math.min(event.clientX, window.innerWidth - 230),
           y: Math.min(event.clientY, window.innerHeight - 210),
@@ -950,6 +963,7 @@ export default function Portfolio({ projects }: { projects: Project[] }) {
           data-sound={!unlocked ? "unlock" : undefined}
           onClick={() => {
             unlock();
+            setDriving(false);
             setOverview(!overview);
           }}
           aria-expanded={overview}
@@ -985,6 +999,7 @@ export default function Portfolio({ projects }: { projects: Project[] }) {
         <button
           className="system-status"
           aria-label="Quick settings"
+          onClick={() => setDriving(false)}
           popoverTarget="quick-settings"
           aria-expanded={quickOpen}
         >
@@ -1093,7 +1108,7 @@ export default function Portfolio({ projects }: { projects: Project[] }) {
         <small className="intro-hint">Swipe up or press Enter to open</small>
       </section>
       <div
-        className="desktop-session"
+        className={driving ? "desktop-session driving" : "desktop-session"}
         inert={!unlocked}
         aria-hidden={!unlocked}
       >
@@ -1121,12 +1136,14 @@ export default function Portfolio({ projects }: { projects: Project[] }) {
         <div className="desktop-label">
           <span>WORKSPACE</span>
         </div>
-        <div className="desktop-icons" inert={overview}>
-          {apps
-            .filter((a) => ["projects", "experience", "contact"].includes(a.id))
+        <div ref={shortcuts} className="desktop-icons" inert={overview}>
+          {(driving ? destinations : desktopStops)
+            .map((id) => apps.find((app) => app.id === id)!)
             .map((app) => (
               <button
                 className="desktop-shortcut"
+                aria-label={app.name}
+                data-stop={app.id}
                 key={app.id}
                 onClick={() => launch(app.id)}
               >
@@ -1137,7 +1154,25 @@ export default function Portfolio({ projects }: { projects: Project[] }) {
               </button>
             ))}
         </div>
-        <div className="windows-layer" inert={overview}>
+        {unlocked &&
+          !compact &&
+          !overview &&
+          !menu &&
+          !quickOpen &&
+          !hasMaximizedWindow &&
+          (!front || front === "projects") && (
+            <DesktopDrive
+              shortcuts={shortcuts}
+              driving={driving}
+              onDriving={setDriving}
+              onOpen={(id) => {
+                contentRef.current?.scrollTo({ top: 0, behavior: "instant" });
+                launch(id);
+              }}
+              reduced={reduced}
+            />
+          )}
+        <div className="windows-layer" inert={overview || driving}>
           {open.map((id) => (
             <AppWindow
               key={id}
@@ -1167,7 +1202,7 @@ export default function Portfolio({ projects }: { projects: Project[] }) {
           className={`dock ${dockHidden ? "is-hidden" : ""}`}
           aria-label="Applications"
           aria-hidden={dockHidden}
-          inert={dockHidden || overview}
+          inert={dockHidden || overview || driving}
         >
           {apps.map((app) => (
             <button
@@ -1232,6 +1267,7 @@ export default function Portfolio({ projects }: { projects: Project[] }) {
           active={
             unlocked &&
             !overview &&
+            !driving &&
             front === "projects" &&
             canBack &&
             !compact &&
@@ -1404,6 +1440,7 @@ export default function Portfolio({ projects }: { projects: Project[] }) {
               {...lockGesture}
               data-sound="lock"
               onClick={() => {
+                setDriving(false);
                 playSound("lock");
                 setUnlocked(false);
                 setOverview(false);

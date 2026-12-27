@@ -1,0 +1,131 @@
+.parked {
+  position: absolute;
+  left: 12px;
+  width: 88px;
+  bottom: 114px;
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  border-radius: 16px;
+}
+.parked svg,
+.car svg {
+  filter: drop-shadow(0 3px 2px #0007);
+}
+.parked svg {
+  transition: transform 0.18s ease-out;
+}
+.parked:hover svg,
+.parked:focus-visible svg {
+  transform: translateY(-4px);
+}
+.parked span,
+.controls {
+  display: flex;
+  align-items: center;
+  color: #f6f9f8;
+  background: #12201de8;
+  border: 1px solid #ffffff30;
+  box-shadow: 0 4px 12px #0002;
+  border-radius: 30px;
+}
+.parked span {
+  gap: 6px;
+  font-size: 12px;
+  padding: 4px 6px 4px 10px;
+}
+.parked kbd,
+.controls kbd {
+  display: inline-block;
+  padding: 2px 5px;
+  background: #ffffff20;
+  border: 1px solid #ffffff20;
+  border-radius: 5px;
+  font:
+    600 11px/1.2 var(--font-geist-mono),
+    monospace;
+}
+.arena {
+  position: absolute;
+  inset: 34px 0 76px;
+  z-index: 10;
+  pointer-events: none;
+  outline: none;
+}
+.car {
+  position: absolute;
+  top: -29px;
+  left: -19px;
+  will-change: transform;
+}
+.car svg {
+  display: block;
+}
+.controls {
+  pointer-events: auto;
+  position: absolute;
+  bottom: -58px;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 5px 6px;
+  gap: 10px;
+  font-size: 14px;
+  white-space: nowrap;
+}
+.controls span {
+  padding-left: 10px;
+}
+.controls button {
+  padding: 9px 13px;
+  border-radius: 20px;
+  background: #ffffff14;
+}
+.controls span:has(button) {
+  padding: 0;
+}
+.controls span button {
+  background: #ffcf65;
+  color: #2d2616;
+  font-weight: 650;
+}
+.controls span button kbd {
+  background: #352409;
+  color: #fff;
+}
+.controls kbd {
+  margin-right: 5px;
+}
+@media (max-width: 1000px), (max-height: 600px) {
+  .parked {
+    bottom: 8px;
+    gap: 1px;
+  }
+  .parked svg {
+    height: 44px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .parked:hover svg,
+  .parked:focus-visible svg {
+    transform: none;
+  }
+}
+.route {
+  position: absolute;
+  top: 34px;
+  left: 0;
+  z-index: 4;
+  height: calc(100% - 110px);
+  pointer-events: none;
+  stroke-linejoin: round;
+  filter: drop-shadow(0 5px 7px #0002);
+}
+.car svg {
+  transform: rotate(var(--bearing, 0deg));
+  transition: transform 0.11s ease-out;
+}
+@media (max-height: 460px) {
+  .route {
+    display: none;
+  }
+}
