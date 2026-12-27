@@ -1,15 +1,24 @@
 import * as T from "three";
 import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
 
-export function nightAmount(seconds: number) {
-  return T.MathUtils.smoothstep(seconds, 60, 68);
+export function nightAmount(seconds: number, override: boolean | null = null) {
+  return override === null
+    ? T.MathUtils.smoothstep(seconds, 120, 128)
+    : Number(override);
 }
+
+export type TownLights = {
+  windows: T.Matrix4[];
+  porches: T.Vector3[];
+  trees: T.Vector3[];
+};
 
 // Bake static light pools once so the street doesn't need a light per pole.
 export function streetLights(
   scene: T.Scene,
   lamps: T.Vector3[],
   ground: T.MeshStandardMaterial,
+  { windows, porches, trees }: TownLights,
 ) {
   const canvas = document.createElement("canvas");
   canvas.width = canvas.height = 512;
@@ -33,6 +42,29 @@ export function streetLights(
   halo.addColorStop(1, "#ff982b00");
   g.fillStyle = halo;
   g.fillRect(0, 0, 128, 128);
+  const points = [...porches, ...trees];
+  const panes = new T.InstancedMesh(
+    new T.BoxGeometry(),
+    new T.MeshBasicMaterial({
+      color: 0xffda84,
+      transparent: true,
+      depthWrite: false,
+    }),
+    windows.length,
+  );
+  windows.forEach((transform, i) => {
+    panes.setMatrixAt(i, transform);
+    panes.setColorAt(i, new T.Color(i % 3 === 0 ? 0xffbd80 : 0xfff8e2));
+  });
+  const lights = new T.InstancedMesh(
+    new T.IcosahedronGeometry(1, 0),
+    new T.MeshBasicMaterial({
+      color: 0xfff1b8,
+      transparent: true,
+      depthWrite: false,
+    }),
+    points.length,
+  );
   const halos = new T.InstancedMesh(
     new T.PlaneGeometry(5, 5),
     new T.MeshBasicMaterial({
@@ -41,7 +73,7 @@ export function streetLights(
       depthWrite: false,
       blending: T.AdditiveBlending,
     }),
-    lamps.length,
+    lamps.length + points.length,
   );
   const matrix = new T.Matrix4();
   lamps.forEach(({ x, z }, i) => {
@@ -57,13 +89,37 @@ export function streetLights(
       matrix.makeRotationX(-Math.atan2(4, 3)).setPosition(x, 4.55, z + 0.3),
     );
   });
-  scene.add(bulbs, halos);
+  points.forEach(({ x, y, z }, i) => {
+    const porch = i < porches.length;
+    const size = porch ? 0.23 : 0.105;
+    lights.setMatrixAt(
+      i,
+      matrix.makeScale(size, size, size).setPosition(x, y, z),
+    );
+    const scale = porch ? 1.1 : 0.45;
+    halos.setMatrixAt(
+      lamps.length + i,
+      matrix
+        .makeRotationX(-Math.atan2(4, 3))
+        .scale(new T.Vector3(scale, scale, scale))
+        .setPosition(x, y + size, z + size),
+    );
+    if (!porch && (i - porches.length) % 6 !== 0) return;
+    const radius = porch ? 6 : 3.6;
+    const pool = ctx.createRadialGradient(x, z, 0, x, z, radius);
+    pool.addColorStop(0, porch ? "#ffb352" : "#ba823d");
+    pool.addColorStop(1, "#ff982b00");
+    ctx.fillStyle = pool;
+    ctx.fillRect(x - radius, z - radius, 2 * radius, 2 * radius);
+  });
+  scene.add(bulbs, halos, panes, lights);
   ground.lightMap = new T.CanvasTexture(canvas);
   return (level: number) => {
     const power = T.MathUtils.smoothstep(level, 0.25, 0.88);
     ground.lightMapIntensity = power * 3.5;
     bulbs.material.emissiveIntensity = power * 2;
-    halos.visible = power > 0;
+    panes.visible = lights.visible = halos.visible = power > 0;
+    panes.material.opacity = lights.material.opacity = power;
     halos.material.opacity = power;
   };
 }

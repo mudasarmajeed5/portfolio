@@ -1,5 +1,5 @@
 import { paintStart, pavilion } from "./circuit";
-import { streetLights } from "./night";
+import { streetLights, type TownLights } from "./night";
 import * as T from "three";
 import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
 import {
@@ -173,7 +173,23 @@ export function scenery(scene: T.Scene, focus: T.Vector3) {
       g.restore();
     }
   });
+  const accents: TownLights = { windows: [], porches: [], trees: [] };
+  let treeIndex = 0;
   function tree(x: number, z: number, r: number, pine = false) {
+    // A short garland on selected trees. Preserve the seeded scenery layout.
+    if (treeIndex++ % 4 === 0 || (pine && closest(x, z).d < 12)) {
+      for (let i = 0; i < 6; i++) {
+        const angle = i * 2.4;
+        const radius = r * (0.86 - i * 0.065);
+        accents.trees.push(
+          new T.Vector3(
+            x + Math.cos(angle) * radius,
+            elevation(x, z) + r * (0.87 + i * 0.29),
+            z + Math.sin(angle) * radius,
+          ),
+        );
+      }
+    }
     shade(x, z, r * 1.25);
     block(x, z, 0.55, 0.55);
     put(x, 0, z, 0.45, r * 1.6, 0.45, wood, 3);
@@ -206,8 +222,28 @@ export function scenery(scene: T.Scene, focus: T.Vector3) {
     shade(x, z, 8);
     block(x, z, 8, 5);
     put(x, 0, z, 8, h, 5, color, 4);
+    accents.porches.push(
+      new T.Vector3(
+        x,
+        index === 4 ? 3.75 : index === 0 ? 3.32 : 2.75,
+        z + (index === 4 ? 3.6 : 3),
+      ),
+    );
     for (let y = 0.8; y < h - 1; y += 2) {
       put(x, y, z, 8.12, 1.3, 5.12, glass);
+      for (const side of [-1, 1]) {
+        accents.windows.push(
+          new T.Matrix4()
+            .makeScale(0.035, 1.08, 3.8)
+            .setPosition(x + side * 4.07, y + 0.65, z),
+        );
+        if (index !== 4 && !(index === 0 && y < 2))
+          accents.windows.push(
+            new T.Matrix4()
+              .makeScale(1.65, 1.1, 0.035)
+              .setPosition(x + side * 2, y + 0.65, z + 2.58),
+          );
+      }
       for (let j = -3; j <= 3; j += 2)
         put(x + j, y, z + 0.1, 0.22, 1.4, 5.12, cream);
     }
@@ -455,5 +491,8 @@ export function scenery(scene: T.Scene, focus: T.Vector3) {
     group.castShadow = group.receiveShadow = true;
     scene.add(group);
   });
-  return { solids, street: streetLights(scene, lamps, ground.material) };
+  return {
+    solids,
+    street: streetLights(scene, lamps, ground.material, accents),
+  };
 }

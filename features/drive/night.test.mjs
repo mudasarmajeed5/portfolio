@@ -3,11 +3,12 @@ import assert from "node:assert/strict";
 import { DirectionalLight, Group, Scene } from "three";
 import { lighting, nightAmount } from "./night.ts";
 
-test("night fades in after a minute of driving", () => {
+test("night fades in after two minutes of driving", () => {
   assert.equal(nightAmount(0), 0);
   assert.equal(nightAmount(60), 0);
-  assert.equal(nightAmount(64), 0.5);
-  assert.equal(nightAmount(68), 1);
+  assert.equal(nightAmount(120), 0);
+  assert.equal(nightAmount(124), 0.5);
+  assert.equal(nightAmount(128), 1);
   assert.equal(nightAmount(3600), 1);
 });
 
@@ -30,4 +31,10 @@ test("night lights follow the vehicle and switch off when the drive ends", () =>
   assert.equal(beam.intensity, 0);
   assert.equal(sun.intensity, day);
   assert.deepEqual(street, [0, 1, 0]);
+});
+
+test("a manual choice overrides the driving clock in either direction", () => {
+  assert.equal(nightAmount(0, true), 1);
+  assert.equal(nightAmount(200, false), 0);
+  assert.equal(nightAmount(200, null), 1);
 });
