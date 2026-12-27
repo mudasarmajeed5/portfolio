@@ -50,6 +50,7 @@ Open the desktop with Enter or a swipe up. The intro also links directly to Proj
 - **Ctrl + K** opens Activities. Search for an app and press Enter. Escape closes the overlay.
 - **Ctrl + backtick** cycles through windows. Drag a title bar to either side to tile a window or to the top to maximize it.
 - **Drive** starts from the yellow car or with WASD on the desktop. Steer with WASD or the arrow keys. Press F at a highlighted stop to open it, or Escape to return to your windows.
+- **Town lighting** fades to night after two minutes of active driving. Use the moon or sun beside Drive or in the driving controls to switch manually, including during races. The desktop theme stays independent.
 - **Files** supports project folders, list view, breadcrumbs and left/right history navigation. On phones, use the bottom bar and More.
 - **Terminal** supports `help`, `about`, `skills`, `projects`, `contact` and `clear`. Commands display portfolio content locally.
 - **Appearance** saves theme, accent, wallpaper and reduced motion preferences on this device. Use the tray for quick settings.

@@ -7,7 +7,7 @@
   pointer-events: none;
   z-index: -1;
 }
-.start,
+.launch,
 .controls,
 .pad button {
   position: absolute;
@@ -23,9 +23,19 @@
   font-size: 14px;
   font-weight: 600;
 }
-.start {
+.launch {
   bottom: 32px;
   left: 24px;
+  padding: 0;
+  background: transparent;
+  box-shadow: none;
+}
+.start {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  border-radius: 28px;
+  box-shadow: 0 4px 14px #15252033;
   padding: 12px 20px;
 }
 .start kbd,
@@ -57,10 +67,12 @@
   .start kbd {
     display: none;
   }
-  .start {
+  .launch {
     bottom: 108px;
     left: 50%;
     transform: translateX(-50%);
+  }
+  .start {
     min-width: 110px;
     justify-content: center;
   }
@@ -97,7 +109,7 @@
   }
 }
 @media (max-height: 520px) and (pointer: coarse) {
-  .start {
+  .launch {
     bottom: 86px;
   }
   .controls {
@@ -166,7 +178,7 @@
     padding: 5px 7px;
   }
 }
-@media (max-width: 355px) {
+@media (max-width: 465px) {
   .controls .open {
     position: absolute;
     top: calc(100% + 4px);
@@ -176,12 +188,32 @@
 }
 @media (max-width: 759px), (max-height: 620px) and (pointer: coarse) {
   .start {
-    left: 50%;
     height: 45px;
   }
 }
 @media (max-width: 759px) and (max-height: 520px) {
-  .start {
+  .launch {
     bottom: 86px;
   }
+}
+
+.lighting {
+  display: grid;
+  place-items: center;
+  color: #ffe29a;
+}
+.launch .lighting {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: #16272af2;
+  border: 1px solid #ffffff42;
+  box-shadow: 0 4px 14px #15252033;
+}
+.lighting:hover {
+  color: white;
+}
+.lighting:focus-visible {
+  outline: 2px solid white;
+  outline-offset: 2px;
 }

@@ -7,7 +7,7 @@ import {
   type RefObject,
 } from "react";
 import { carSound } from "./carSound";
-import { Flag, Megaphone, Trophy } from "lucide-react";
+import { Flag, Megaphone, Moon, Sun, Trophy } from "lucide-react";
 import { nightAmount } from "./night";
 import { world } from "./world";
 import { advance, spawn, stops, autoDrive, tourDirection } from "./town";
@@ -95,6 +95,23 @@ export default function DesktopDrive({
   const keys = useRef(new Set<string>());
   const car = useRef(spawn());
   const elapsed = useRef(0);
+  const [override, setOverride] = useState<boolean | null>(null);
+  const [automaticNight, setAutomaticNight] = useState(false);
+  const dark = override ?? automaticNight;
+  const toggleLighting = (
+    <button
+      className={styles.lighting}
+      aria-label="Night mode"
+      aria-pressed={dark}
+      title={dark ? "Switch to daylight" : "Switch to night"}
+      onClick={(event) => {
+        setOverride(!dark === automaticNight ? null : !dark);
+        if (event.detail) event.currentTarget.blur();
+      }}
+    >
+      {dark ? <Sun size={18} /> : <Moon size={18} />}
+    </button>
+  );
   function play() {
     keys.current.clear();
     attempt.current = registerStart();
@@ -230,12 +247,14 @@ export default function DesktopDrive({
             b.toggleAttribute("data-arrived", b.dataset.stop === stop),
           );
       }
+      const isNight = nightAmount(elapsed.current) >= 0.5;
+      if (isNight !== automaticNight) setAutomaticNight(isNight);
       scene.draw(
         c,
         driving,
         dt,
         reduced || matchMedia("(prefers-reduced-motion: reduce)").matches,
-        nightAmount(elapsed.current),
+        nightAmount(elapsed.current, override),
         racing,
       );
       if (driving) frame = requestAnimationFrame(tick);
@@ -304,6 +323,8 @@ export default function DesktopDrive({
     };
   }, [
     panel,
+    automaticNight,
+    override,
     racing,
     tour,
     scene,
@@ -418,6 +439,7 @@ export default function DesktopDrive({
                   )}
                 </>
               )}
+              {toggleLighting}
               {soundEnabled && (
                 <button
                   className={styles.horn}
@@ -446,15 +468,18 @@ export default function DesktopDrive({
             </div>
           </div>
         ) : (
-          <button
-            className={styles.start}
-            onClick={() => {
-              setAuto(0);
-              onDriving(true);
-            }}
-          >
-            Drive <kbd>W</kbd>
-          </button>
+          <div className={styles.launch}>
+            <button
+              className={styles.start}
+              onClick={() => {
+                setAuto(0);
+                onDriving(true);
+              }}
+            >
+              Drive <kbd>W</kbd>
+            </button>
+            {toggleLighting}
+          </div>
         ))}
     </>
   );
