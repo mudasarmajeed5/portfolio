@@ -29,6 +29,8 @@ import {
   Maximize2,
   Minus,
   Search,
+  SquareTerminal,
+  Moon,
   SlidersHorizontal as Settings,
   CircleUserRound as UserRound,
   Volume2,
@@ -39,7 +41,8 @@ import {
 } from "lucide-react";
 import dynamic from "next/dynamic";
 import ResumeLink from "./ResumeLink";
-const Snake = dynamic(() => import("./Snake"));
+import { useAppearance, themes, accents } from "./hooks/useAppearance";
+import { useReveal } from "./hooks/useReveal";
 import {
   usePortfolioNavigation,
   type FileSection,
@@ -50,11 +53,15 @@ import MobileAppBar from "./navigation/MobileAppBar";
 import { AboutEngineering } from "./AboutEngineering";
 import { useSwipeAction } from "./hooks/useSwipeAction";
 
+const Snake = dynamic(() => import("./Snake"));
+const Terminal = dynamic(() => import("./Terminal"));
+
 type AppId =
   | "about"
   | "projects"
   | "experience"
   | "skills"
+  | "terminal"
   | "snake"
   | "settings"
   | "contact";
@@ -68,15 +75,11 @@ const apps = [
     color: "violet",
   },
   { id: "skills", name: "Skills", icon: Code2, color: "teal" },
+  { id: "terminal", name: "Terminal", icon: SquareTerminal, color: "slate" },
   { id: "snake", name: "Snake", icon: Gamepad2, color: "green" },
   { id: "settings", name: "Appearance", icon: Settings, color: "slate" },
   { id: "contact", name: "Contact", icon: Mail, color: "coral" },
 ] as const;
-const themes = [
-  { id: "mint", name: "Graphite", image: "/wallpaper2.jpg", color: "#50e3a4" },
-  { id: "green", name: "Forest", image: "/wallpaper1.jpg", color: "#34c779" },
-  { id: "blue", name: "Glacier", image: "/wallpaper3.jpg", color: "#287bd1" },
-];
 function Clock({ large = false }: { large?: boolean }) {
   const [date, setDate] = useState<Date | null>(null);
   useEffect(() => {
@@ -124,6 +127,40 @@ function AppWindow({
   onMaximize: () => void;
   children: ReactNode;
 }) {
+  type Edge = "left" | "right" | "top" | null;
+  const [snap, setSnap] = useState<Edge>(null);
+  const [preview, setPreview] = useState<Edge>(null);
+  const surface = useRef<HTMLElement>(null);
+  function dismiss(action: () => void) {
+    const node = surface.current;
+    if (!node || node.inert) return;
+    const box = node.getBoundingClientRect();
+    const target = document
+      .querySelector(`.dock [data-app="${id}"]`)
+      ?.getBoundingClientRect();
+    const x =
+      (target ? target.left + target.width / 2 : window.innerWidth / 2) -
+      box.left -
+      box.width / 2;
+    const y = window.innerHeight - 55 - box.top - box.height / 2;
+    const reduced =
+      document.documentElement.dataset.motion === "reduced" ||
+      matchMedia("(prefers-reduced-motion: reduce)").matches;
+    node.inert = true;
+    const animation = node.animate(
+      [
+        { opacity: 1 },
+        reduced
+          ? { opacity: 0 }
+          : { opacity: 0, translate: `${x}px ${y}px`, scale: ".12" },
+      ],
+      { duration: reduced ? 100 : 180, easing: "ease-in" },
+    );
+    animation.onfinish = () => {
+      node.inert = false;
+      action();
+    };
+  }
   const [position, setPosition] = useState({ x: 0, y: 0 });
   const drag = useRef<{
     x: number;
@@ -134,103 +171,138 @@ function AppWindow({
     maxX: number;
   } | null>(null);
   useEffect(() => {
-    const reset = () => setPosition({ x: 0, y: 0 });
+    const reset = () => {
+      setPosition({ x: 0, y: 0 });
+      setPreview(null);
+      setSnap(null);
+      drag.current = null;
+    };
     window.addEventListener("resize", reset);
     return () => window.removeEventListener("resize", reset);
   }, []);
   const app = apps.find((a) => a.id === id)!;
   return (
-    <section
-      aria-label={`${app.name} window`}
-      hidden={minimized}
-      className={`app-window ${front ? "front" : ""} ${maximized ? "maximized" : ""} app-${id}`}
-      style={
-        {
-          "--drag-x": `${position.x}px`,
-          "--drag-y": `${position.y}px`,
-        } as React.CSSProperties
-      }
-      onPointerDown={onFocus}
-      onFocus={onFocus}
-    >
-      <header
-        className="window-bar"
-        onDoubleClick={onMaximize}
-        onPointerDown={(event) => {
-          if (
-            maximized ||
-            window.innerWidth < 760 ||
-            (event.target as HTMLElement).closest("button")
-          )
-            return;
-          event.currentTarget.setPointerCapture(event.pointerId);
-          const bounds = event.currentTarget.getBoundingClientRect();
-          drag.current = {
-            minX: position.x - bounds.left + 8,
-            maxX: position.x + window.innerWidth - bounds.right - 8,
-            x: event.clientX,
-            y: event.clientY,
-            startX: position.x,
-            startY: position.y,
-          };
-        }}
-        onPointerMove={(event) => {
-          if (!drag.current) return;
-          setPosition({
-            x: Math.max(
-              drag.current.minX,
-              Math.min(
-                drag.current.maxX,
-                drag.current.startX + event.clientX - drag.current.x,
-              ),
-            ),
-            y: Math.max(
-              -25,
-              Math.min(
-                window.innerHeight - 250,
-                drag.current.startY + event.clientY - drag.current.y,
-              ),
-            ),
-          });
-        }}
-        onPointerUp={() => {
-          drag.current = null;
-        }}
-        onPointerCancel={() => {
-          drag.current = null;
-        }}
+    <>
+      {preview && <div className="snap-preview" data-edge={preview} />}
+      <section
+        ref={surface}
+        data-edge={maximized ? undefined : snap}
+        aria-label={`${app.name} window`}
+        hidden={minimized}
+        className={`app-window ${front ? "front" : ""} ${maximized ? "maximized" : ""} app-${id}`}
+        style={
+          {
+            "--drag-x": `${position.x}px`,
+            "--drag-y": `${position.y}px`,
+          } as React.CSSProperties
+        }
+        onPointerDown={onFocus}
+        onFocus={onFocus}
       >
-        <span className="window-app">
-          <app.icon size={16} /> {id === "projects" ? "Files" : app.name}
-        </span>
-        <span className="window-owner">Mudassar Majeed</span>
-        <div className="window-controls">
-          <button
-            aria-label={`Minimize ${app.name}`}
-            onDoubleClick={(e) => e.stopPropagation()}
-            onClick={onMinimize}
-          >
-            <Minus size={15} />
-          </button>
-          <button
-            aria-label={`Maximize ${app.name}`}
-            onDoubleClick={(e) => e.stopPropagation()}
-            onClick={onMaximize}
-          >
-            <Maximize2 size={13} />
-          </button>
-          <button
-            className="close"
-            aria-label={`Close ${app.name}`}
-            onDoubleClick={(e) => e.stopPropagation()}
-            onClick={onClose}
-          >
-            <X size={16} />
-          </button>
+        <header
+          className="window-bar"
+          onDoubleClick={onMaximize}
+          onPointerDown={(event) => {
+            if (
+              event.button !== 0 ||
+              maximized ||
+              window.innerWidth < 760 ||
+              (event.target as HTMLElement).closest("button")
+            )
+              return;
+            event.currentTarget.setPointerCapture(event.pointerId);
+            const bounds = event.currentTarget.getBoundingClientRect();
+            if (snap) {
+              setSnap(null);
+              setPosition({ x: 0, y: 0 });
+            }
+            drag.current = {
+              minX: snap ? 0 : position.x - bounds.left + 8,
+              maxX: snap
+                ? 0
+                : position.x + window.innerWidth - bounds.right - 8,
+              x: event.clientX,
+              y: event.clientY,
+              startX: position.x,
+              startY: position.y,
+            };
+          }}
+          onPointerMove={(event) => {
+            if (!drag.current) return;
+            setPreview(
+              event.clientX < 32
+                ? "left"
+                : event.clientX > window.innerWidth - 32
+                  ? "right"
+                  : event.clientY < 55
+                    ? "top"
+                    : null,
+            );
+            setPosition({
+              x: Math.max(
+                drag.current.minX,
+                Math.min(
+                  drag.current.maxX,
+                  drag.current.startX + event.clientX - drag.current.x,
+                ),
+              ),
+              y: Math.max(
+                -25,
+                Math.min(
+                  window.innerHeight - 250,
+                  drag.current.startY + event.clientY - drag.current.y,
+                ),
+              ),
+            });
+          }}
+          onPointerUp={() => {
+            if (drag.current && preview) {
+              setPosition({ x: 0, y: 0 });
+              if (preview === "top") onMaximize();
+              else setSnap(preview);
+            }
+            setPreview(null);
+            drag.current = null;
+          }}
+          onPointerCancel={() => {
+            setPreview(null);
+            drag.current = null;
+          }}
+        >
+          <span className="window-app">
+            <app.icon size={16} /> {id === "projects" ? "Files" : app.name}
+          </span>
+          <span className="window-owner">Mudassar Majeed</span>
+          <div className="window-controls">
+            <button
+              aria-label={`Minimize ${app.name}`}
+              onDoubleClick={(e) => e.stopPropagation()}
+              onClick={() => dismiss(onMinimize)}
+            >
+              <Minus size={15} />
+            </button>
+            <button
+              aria-label={`Maximize ${app.name}`}
+              onDoubleClick={(e) => e.stopPropagation()}
+              onClick={onMaximize}
+            >
+              <Maximize2 size={13} />
+            </button>
+            <button
+              className="close"
+              aria-label={`Close ${app.name}`}
+              onDoubleClick={(e) => e.stopPropagation()}
+              onClick={() => dismiss(onClose)}
+            >
+              <X size={16} />
+            </button>
+          </div>
+        </header>
+        <div className="window-body" tabIndex={-1}>
+          {children}
         </div>
-      </header>
-      <div className="window-body">{children}</div>
-    </section>
+      </section>
+    </>
   );
 }
 export default function Portfolio({ projects }: { projects: Project[] }) {
@@ -273,10 +345,24 @@ export default function Portfolio({ projects }: { projects: Project[] }) {
     if (!overview) return;
     const previous = lastSurfaceFocus.current;
     return () => {
-      if (previous instanceof HTMLElement) previous.focus();
+      if (
+        previous instanceof HTMLElement &&
+        !previous.closest(".app-window:not(.front)") &&
+        !document.activeElement?.closest(".app-window.front")
+      )
+        previous.focus();
+      setQuery("");
     };
   }, [overview]);
-  const [theme, setTheme] = useState("mint");
+  const { theme, accent, wallpaper, reduced, update } = useAppearance();
+  const [menu, setMenu] = useState<{ x: number; y: number } | null>(null);
+  const quick = useRef<HTMLDivElement>(null);
+  const [quickOpen, setQuickOpen] = useState(false);
+  const dark = theme === "mint";
+  const toggleMode = () => update({ theme: dark ? "blue" : "mint" });
+  useReveal(
+    fileSection + (selected?.slug ?? "") + unlocked + open.includes("projects"),
+  );
   const lock = () => {
     playSound("lock");
     setUnlocked(false);
@@ -289,31 +375,33 @@ export default function Portfolio({ projects }: { projects: Project[] }) {
     contentRef.current?.scrollTo({ top: 0 });
   }, [fileSection, selected]);
   useEffect(() => {
-    const frame = requestAnimationFrame(() => {
-      try {
-        const saved = localStorage.getItem("portfolio-theme");
-        if (themes.some((t) => t.id === saved)) {
-          setTheme(saved!);
-        }
-      } catch {}
-    });
-    return () => cancelAnimationFrame(frame);
-  }, []);
-  useEffect(() => {
-    document.documentElement.setAttribute("data-theme", theme);
-  }, [theme]);
-  const changeTheme = (value: string) => {
-    setTheme(value);
-    try {
-      localStorage.setItem("portfolio-theme", value);
-    } catch {}
-  };
+    if (!menu) return;
+    const dismiss = (event: Event) => {
+      if (!(
+        event.target instanceof Element && event.target.closest(".desktop-menu")
+      ))
+        setMenu(null);
+    };
+    document.addEventListener("pointerdown", dismiss);
+    document.addEventListener("focusin", dismiss);
+    return () => {
+      document.removeEventListener("pointerdown", dismiss);
+      document.removeEventListener("focusin", dismiss);
+    };
+  }, [menu]);
   const focus = (id: AppId) =>
     setOpen((current) =>
       current[current.length - 1] === id
         ? current
         : [...current.filter((item) => item !== id), id],
     );
+  const restore = (id: AppId) => {
+    focus(id);
+    setMinimized((current) => current.filter((item) => item !== id));
+    setOverview(false);
+    setMenu(null);
+    quick.current?.hidePopover();
+  };
   const launch = (id: AppId) => {
     const location = [
       "about",
@@ -326,9 +414,7 @@ export default function Portfolio({ projects }: { projects: Project[] }) {
     if (location) {
       navigate(id as FileSection);
     }
-    focus(windowId);
-    setMinimized((current) => current.filter((item) => item !== windowId));
-    setOverview(false);
+    restore(windowId);
   };
   const front = [...open].reverse().find((id) => !minimized.includes(id));
   const hasMaximizedWindow = Boolean(front && maximized.includes(front));
@@ -346,11 +432,39 @@ export default function Portfolio({ projects }: { projects: Project[] }) {
         playSound("unlock");
         setUnlocked(true);
       }
-      if (event.key === "Escape") setOverview(false);
+      if (event.key === "Escape") {
+        setOverview(false);
+        setMenu(null);
+        setQuery("");
+      }
+      if (!unlocked || event.repeat) return;
+      if (event.ctrlKey && event.key.toLowerCase() === "k") {
+        event.preventDefault();
+        quick.current?.hidePopover();
+        setMenu(null);
+        setOverview((value) => !value);
+        setQuery("");
+      }
+      if (!overview && event.ctrlKey && event.key === "`" && open.length > 1) {
+        event.preventDefault();
+        const next = open.find((id) => id !== front)!;
+        setOpen((current) => [...current.filter((id) => id !== next), next]);
+        setMinimized((current) => current.filter((id) => id !== next));
+        requestAnimationFrame(() =>
+          (
+            document.querySelector<HTMLElement>(
+              ".app-window.front :is(input, .game-card)",
+            ) ??
+            document.querySelector<HTMLElement>(
+              ".app-window.front .window-body",
+            )
+          )?.focus(),
+        );
+      }
     };
     window.addEventListener("keydown", key);
     return () => window.removeEventListener("keydown", key);
-  }, [unlocked, playSound]);
+  }, [unlocked, playSound, open, front, overview]);
   useEffect(() => {
     const handleNavigation = (event: KeyboardEvent) => {
       if (
@@ -630,20 +744,35 @@ export default function Portfolio({ projects }: { projects: Project[] }) {
         </article>
       );
     if (id === "experience") return <ExperienceContent />;
-    if (id === "skills") return <SkillsContent />;
+    if (id === "skills") return <SkillsContent reduced={reduced} />;
+    if (id === "terminal")
+      return (
+        <Terminal
+          active={unlocked && front === "terminal" && !overview}
+          projects={projects}
+        />
+      );
     if (id === "snake")
-      return <Snake active={unlocked && front === "snake" && !overview} />;
+      return (
+        <Snake
+          active={
+            unlocked && front === "snake" && !overview && !menu && !quickOpen
+          }
+        />
+      );
     if (id === "settings")
       return (
         <article className="document-app">
           <h1>Appearance</h1>
-          <p className="muted">A wallpaper, a palette, a whole new mood.</p>
+          <p className="muted">
+            Graphite is dark. Forest and Glacier are light.
+          </p>
           <div className="wallpaper-grid">
             {themes.map((t) => (
               <button
                 key={t.id}
                 aria-pressed={theme === t.id}
-                onClick={() => changeTheme(t.id)}
+                onClick={() => update({ theme: t.id })}
               >
                 <span style={{ backgroundImage: `url(${t.image})` }} />
                 <strong>
@@ -653,6 +782,40 @@ export default function Portfolio({ projects }: { projects: Project[] }) {
                 <small>{theme === t.id ? "Selected" : "Use theme"}</small>
               </button>
             ))}
+          </div>
+          <div className="preferences">
+            <label>
+              Accent{" "}
+              <select
+                value={accent}
+                onChange={(e) => update({ accent: e.target.value })}
+              >
+                {accents.map((a) => (
+                  <option key={a}>{a}</option>
+                ))}
+              </select>
+            </label>
+            <label>
+              Wallpaper{" "}
+              <select
+                value={wallpaper}
+                onChange={(e) => update({ wallpaper: e.target.value })}
+              >
+                <option value="auto">Match theme</option>
+                {themes.map((t) => (
+                  <option key={t.id} value={t.id}>
+                    {t.name}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <button
+              role="switch"
+              aria-checked={reduced}
+              onClick={() => update({ reduced: !reduced })}
+            >
+              Reduce motion <span className="switch" />
+            </button>
           </div>
           <button
             className="sound-preference"
@@ -674,6 +837,22 @@ export default function Portfolio({ projects }: { projects: Project[] }) {
   return (
     <main
       className={`desktop ${unlocked ? "is-unlocked" : "is-locked"}`}
+      onContextMenu={(event) => {
+        if (
+          !unlocked ||
+          overview ||
+          compact ||
+          (event.target as Element).closest(
+            ".app-window, button, a, .quick-panel",
+          )
+        )
+          return;
+        event.preventDefault();
+        setMenu({
+          x: Math.min(event.clientX, window.innerWidth - 230),
+          y: Math.min(event.clientY, window.innerHeight - 210),
+        });
+      }}
       onFocusCapture={(event) => {
         if (
           event.target instanceof HTMLElement &&
@@ -723,14 +902,81 @@ export default function Portfolio({ projects }: { projects: Project[] }) {
         </button>
         <button
           className="system-status"
-          aria-label="Open appearance settings"
-          onClick={() => unlocked && launch("settings")}
+          aria-label="Quick settings"
+          popoverTarget="quick-settings"
+          aria-expanded={quickOpen}
         >
           <Wifi size={15} />
           <BatteryFull size={18} />
           <ChevronDown size={12} />
         </button>
       </header>
+      <div
+        ref={quick}
+        popover="auto"
+        id="quick-settings"
+        className="quick-panel"
+        onToggle={(e) => setQuickOpen(e.currentTarget.matches(":popover-open"))}
+      >
+        <button aria-pressed={dark} onClick={toggleMode}>
+          <Moon size={18} /> Dark mode <span className="switch" />
+        </button>
+        <button
+          aria-pressed={soundEnabled}
+          data-sound="toggle"
+          onClick={toggleSound}
+        >
+          <Volume2 size={18} /> Desktop sounds <span className="switch" />
+        </button>
+        <button
+          onClick={() => {
+            unlock();
+            launch("settings");
+          }}
+        >
+          <Settings size={18} /> Appearance <ChevronRight size={16} />
+        </button>
+        {unlocked && (
+          <button
+            onClick={() => {
+              quick.current?.hidePopover();
+              lock();
+            }}
+          >
+            <LockKeyhole size={18} /> Lock desktop
+          </button>
+        )}
+      </div>
+      {menu && (
+        <div className="desktop-menu" style={{ left: menu.x, top: menu.y }}>
+          <button autoFocus onClick={() => launch("terminal")}>
+            <SquareTerminal size={17} />
+            Open Terminal
+          </button>
+          <button onClick={() => launch("settings")}>
+            <Settings size={17} />
+            Change appearance
+          </button>
+          <button
+            onClick={() => {
+              setMenu(null);
+              setOverview(true);
+            }}
+          >
+            <Grid3X3 size={17} />
+            Activities
+          </button>
+          <button
+            onClick={() => {
+              setMenu(null);
+              lock();
+            }}
+          >
+            <LockKeyhole size={17} />
+            Lock desktop
+          </button>
+        </div>
+      )}
       <section
         className="lock-screen"
         aria-hidden={unlocked}
@@ -784,7 +1030,7 @@ export default function Portfolio({ projects }: { projects: Project[] }) {
             canForward={front === "projects" && canForward}
             onBack={() => {
               if (front === "projects") back();
-              else launch(fileSection === "home" ? "about" : fileSection);
+              else restore("projects");
             }}
             onForward={forward}
             onMenu={() => setOverview(true)}
@@ -815,11 +1061,12 @@ export default function Portfolio({ projects }: { projects: Project[] }) {
               key={id}
               id={id}
               front={front === id}
-              minimized={minimized.includes(id)}
+              minimized={minimized.includes(id) || (compact && front !== id)}
               maximized={maximized.includes(id)}
               onFocus={() => focus(id)}
               onClose={() => {
                 setOpen((current) => current.filter((a) => a !== id));
+                setMaximized((current) => current.filter((a) => a !== id));
               }}
               onMinimize={() => setMinimized((current) => [...current, id])}
               onMaximize={() =>
@@ -854,7 +1101,18 @@ export default function Portfolio({ projects }: { projects: Project[] }) {
                   ? "page"
                   : undefined
               }
-              className={open.includes(app.id) ? "running" : ""}
+              data-app={app.id}
+              className={
+                (
+                  app.id === "projects"
+                    ? open.includes("projects") &&
+                      ["home", "projects"].includes(fileSection)
+                    : open.includes(app.id) ||
+                      (open.includes("projects") && fileSection === app.id)
+                )
+                  ? "running"
+                  : ""
+              }
               onClick={() => launch(app.id)}
             >
               <span className={`app-icon ${app.color}`}>
@@ -962,18 +1220,65 @@ export default function Portfolio({ projects }: { projects: Project[] }) {
                 <input
                   autoFocus
                   aria-label="Search applications"
-                  placeholder="Type to search…"
+                  placeholder="Search applications…"
+                  onKeyDown={(e) => {
+                    if (e.key !== "Enter") return;
+                    const match = apps.find((a) =>
+                      a.name.toLowerCase().includes(query.toLowerCase()),
+                    );
+                    if (match) launch(match.id);
+                  }}
                   value={query}
                   onChange={(e) => setQuery(e.target.value)}
                 />
               </div>
             )}
-            <h1>{compact ? "Explore portfolio" : "Make yourself at home."}</h1>
-            <p>
-              {compact
-                ? "Your work, skills, and ways to connect."
-                : "Choose a folder. Discover what’s inside."}
-            </p>
+            {compact ? (
+              <>
+                <h1>Explore portfolio</h1>
+                <p>Sections and applications</p>
+              </>
+            ) : (
+              <>
+                {!query && open.length > 0 && (
+                  <div className="window-grid" aria-label="Open windows">
+                    {open.map((id, index) => {
+                      const app = apps.find((a) => a.id === id)!;
+                      const title = id === "projects" ? "Files" : app.name;
+                      const detail =
+                        id === "projects"
+                          ? selected?.title ||
+                            apps.find((a) => a.id === fileSection)?.name ||
+                            "Home"
+                          : id === "terminal"
+                            ? "mudassar@portfolio"
+                            : id === "settings"
+                              ? themes.find((t) => t.id === theme)?.name
+                              : "Snake";
+                      return (
+                        <button
+                          key={id}
+                          style={{ animationDelay: index * 30 + "ms" }}
+                          onClick={() => restore(id)}
+                        >
+                          <strong>
+                            <app.icon size={16} />
+                            {title}
+                            {minimized.includes(id) ? " · Minimized" : ""}
+                          </strong>
+                          <span className={`app-icon ${app.color}`}>
+                            <app.icon size={30} />
+                          </span>
+                          {detail}
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
+                <h1>Applications</h1>
+                <p>Ctrl + K for Activities · Ctrl + ` to switch windows</p>
+              </>
+            )}
             <div className="launcher-apps">
               {apps
                 .filter(

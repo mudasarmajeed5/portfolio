@@ -28,13 +28,17 @@ import styles from "./SkillsMap.module.css";
 
 const icons = [Braces, Database, Sparkles, Server];
 
-export default function SkillsMap() {
+export default function SkillsMap({
+  reducedMotion,
+}: {
+  reducedMotion: boolean;
+}) {
   const id = useId();
   const canvas = useRef<HTMLDivElement>(null);
   const tabs = useRef<(HTMLButtonElement | null)[]>([]);
   const [active, setActive] = useState(1);
   const [paused, setPaused] = useState(false);
-  const reduced = useReducedMotion();
+  const reduced = useReducedMotion() || reducedMotion;
   const visible = useInView(canvas, { amount: 0.15 });
   const running = visible && !paused && !reduced;
   const group = skillGroups[active];

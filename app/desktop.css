@@ -268,3 +268,320 @@
     margin: 0;
   }
 }
+
+/* Independent accent, wallpaper and contrast choices. */
+:root[data-theme="green"] {
+  --accent: #266b41;
+  --muted: #4e6252;
+}
+:root[data-theme="blue"] {
+  --accent: #205f9f;
+  --muted: #50627a;
+}
+:root[data-accent="Blue"] {
+  --accent: #99c7ff;
+  --accent-ink: #0c2748;
+}
+:root[data-accent="Amber"] {
+  --accent: #f8bf68;
+  --accent-ink: #412702;
+}
+:root[data-accent="Mint"] {
+  --accent: #73e4b9;
+  --accent-ink: #0c3325;
+}
+:root:is([data-theme="green"], [data-theme="blue"])[data-accent="Blue"] {
+  --accent: #165797;
+  --accent-ink: white;
+}
+:root:is([data-theme="green"], [data-theme="blue"])[data-accent="Amber"] {
+  --accent: #8d4a04;
+  --accent-ink: white;
+}
+:root:is([data-theme="green"], [data-theme="blue"])[data-accent="Mint"] {
+  --accent: #176244;
+  --accent-ink: white;
+}
+:root[data-accent="Blue"] .snake-canvas {
+  --snake-color: #99c7ff;
+}
+:root[data-accent="Amber"] .snake-canvas {
+  --snake-color: #f8bf68;
+}
+.quick-panel,
+.desktop-menu {
+  position: absolute;
+  inset: 48px 10px auto auto;
+  margin: 0;
+  z-index: 60;
+  padding: 8px;
+  background: var(--panel);
+  color: var(--ink);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  box-shadow: var(--window-shadow);
+  width: 270px;
+}
+.desktop-menu {
+  width: 220px;
+}
+.preferences {
+  display: grid;
+  gap: 3px;
+  margin: 18px 0;
+}
+.quick-panel button,
+.desktop-menu button,
+.preferences > * {
+  display: flex;
+  align-items: center;
+  padding: 10px 12px;
+  width: 100%;
+  min-height: 44px;
+  border-radius: 10px;
+  font-size: 14px;
+  gap: 10px;
+  background: var(--panel);
+}
+.quick-panel button:hover,
+.desktop-menu button:hover {
+  background: var(--raised);
+}
+.preferences select {
+  padding: 6px 10px;
+  background: var(--raised);
+  color: var(--ink);
+  border-radius: 8px;
+  margin-left: auto;
+}
+.switch {
+  margin-left: auto;
+  padding: 3px;
+  width: 40px;
+  border-radius: 20px;
+  background: var(--muted);
+}
+.switch::after {
+  content: "";
+  display: block;
+  width: 16px;
+  height: 16px;
+  background: var(--bg);
+  border-radius: 50%;
+  transition: transform 0.21s cubic-bezier(0.3, 1.6, 0.5, 1);
+}
+:is([aria-checked="true"], [aria-pressed="true"]) > .switch {
+  background: var(--accent);
+}
+:is([aria-checked="true"], [aria-pressed="true"]) > .switch::after {
+  transform: translateX(18px);
+  background: var(--accent-ink);
+}
+.terminal {
+  min-height: 100%;
+  font:
+    15px/1.7 var(--font-geist-mono),
+    monospace;
+  background: #18201f;
+  color: #eef6f5;
+  padding: 22px;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+.terminal strong,
+.terminal label {
+  color: #8ce6bc;
+}
+.terminal p {
+  margin-bottom: 16px;
+}
+.terminal label {
+  display: flex;
+  gap: 10px;
+}
+.terminal input {
+  flex: 1;
+  min-width: 0;
+  color: white;
+  caret-color: white;
+}
+.terminal input:focus-visible {
+  outline: 0;
+  box-shadow: 0 1px #ffffff55;
+}
+.app-terminal:not(.maximized) {
+  max-width: 780px;
+}
+@media (max-width: 759px) {
+  .app-terminal:not(.maximized) {
+    max-width: none;
+  }
+}
+@media (min-width: 760px) {
+  .app-window[data-edge],
+  .snap-preview {
+    position: absolute;
+    width: calc(50% - 12px) !important;
+    max-width: none;
+    height: calc(100% - 12px) !important;
+    max-height: none;
+    inset: 6px auto auto 8px;
+    transform: none;
+  }
+  .app-window[data-edge="right"],
+  .snap-preview[data-edge="right"] {
+    left: auto;
+    right: 8px;
+  }
+  .snap-preview[data-edge="top"] {
+    width: calc(100% - 16px) !important;
+  }
+  .snap-preview {
+    background: color-mix(in srgb, var(--accent) 24%, transparent);
+    border: 2px solid var(--accent);
+    border-radius: 16px;
+    pointer-events: none;
+    z-index: 2;
+  }
+  .app-window.front {
+    z-index: 3;
+  }
+  .app-window[data-edge] .window-owner {
+    display: none;
+  }
+  .overview {
+    padding-top: 32px;
+  }
+  .launcher-search {
+    margin-bottom: 26px;
+  }
+  .launcher-search:focus-within {
+    outline: 2px solid #b6d8fb;
+  }
+  .overview h1 {
+    font-size: 22px;
+  }
+  .launcher-apps {
+    margin: 20px auto;
+    gap: 10px;
+    max-width: 610px;
+  }
+  .launcher-apps button {
+    padding: 10px;
+  }
+}
+.window-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 16px;
+  max-width: 890px;
+  margin: 0 auto 28px;
+}
+.window-grid button {
+  background: var(--bg);
+  color: var(--ink);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  overflow: hidden;
+  padding-bottom: 18px;
+  font-size: 14px;
+  box-shadow: 0 6px 16px #0003;
+  animation: arrive 0.22s ease-out both;
+}
+.window-grid strong {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: var(--panel);
+  padding: 10px 14px;
+}
+.window-grid .app-icon {
+  margin: 16px auto 10px;
+}
+.window-grid button:hover {
+  outline: 2px solid var(--accent);
+}
+@keyframes arrive {
+  from {
+    opacity: 0;
+    scale: 0.94;
+  }
+  to {
+    opacity: 1;
+    scale: 1;
+  }
+}
+@keyframes reveal {
+  from {
+    opacity: 0;
+    translate: 0 6px;
+  }
+  to {
+    opacity: 1;
+    translate: 0 0;
+  }
+}
+@keyframes fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+.revealed {
+  animation: reveal 0.24s ease-out;
+}
+.app-window,
+.quick-panel:popover-open,
+.desktop-menu {
+  animation: arrive 0.22s ease-out;
+}
+.desktop-shortcut .app-icon,
+.launcher-apps .app-icon {
+  transition: transform 0.18s ease-out;
+}
+.dock > button:hover .app-icon {
+  transform: translateY(-6px) scale(1.16);
+}
+:is(.desktop-shortcut, .launcher-apps button):hover .app-icon {
+  transform: translateY(-4px);
+}
+:is(.desktop-shortcut, .launcher-apps button, .dock button):active .app-icon {
+  transform: scale(0.94);
+}
+.file-content,
+.window-body,
+html {
+  scroll-behavior: smooth;
+}
+:root[data-motion="reduced"] *,
+:root[data-motion="reduced"] *::after {
+  animation: none !important;
+  transition: none !important;
+  scroll-behavior: auto !important;
+}
+:root[data-motion="reduced"] .app-window {
+  animation: fade 0.12s ease-out !important;
+}
+:root[data-motion="reduced"] .desktop-session,
+:root[data-motion="reduced"] .lock-screen {
+  transition: opacity 0.12s !important;
+  transform: none;
+}
+:root[data-motion="reduced"] button .app-icon {
+  transform: none !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  .desktop .app-window {
+    animation: fade 0.12s ease-out !important;
+  }
+  .desktop button .app-icon {
+    transform: none !important;
+  }
+  .desktop .desktop-session,
+  .desktop .lock-screen {
+    transition: opacity 0.12s !important;
+    transform: none;
+  }
+}

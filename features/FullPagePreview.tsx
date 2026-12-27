@@ -1,5 +1,6 @@
 "use client";
-import { useEffect } from "react";
+import { useAppearance } from "./hooks/useAppearance";
+import { useReveal } from "./hooks/useReveal";
 import Link from "next/link";
 import { ArrowLeft, Mail } from "lucide-react";
 import ResumeLink from "./ResumeLink";
@@ -12,13 +13,8 @@ import {
   ProjectDocument,
 } from "./ResumeContent";
 export default function FullPagePreview({ projects }: { projects: Project[] }) {
-  useEffect(() => {
-    try {
-      const theme = localStorage.getItem("portfolio-theme");
-      if (theme && ["mint", "green", "blue"].includes(theme))
-        document.documentElement.setAttribute("data-theme", theme);
-    } catch {}
-  }, []);
+  const { reduced } = useAppearance();
+  useReveal("preview");
   return (
     <main id="home" className="full-preview">
       <header className="preview-nav">
@@ -72,7 +68,7 @@ export default function FullPagePreview({ projects }: { projects: Project[] }) {
         ))}
       </section>
       <section id="skills">
-        <SkillsContent />
+        <SkillsContent reduced={reduced} />
       </section>
       <section id="contact">
         <ContactContent />

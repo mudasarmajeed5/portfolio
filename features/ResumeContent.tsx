@@ -154,14 +154,14 @@ export function ExperienceContent() {
     </article>
   );
 }
-export function SkillsContent() {
+export function SkillsContent({ reduced = false }: { reduced?: boolean }) {
   return (
     <article className="document-app">
       <h1>Skills & education</h1>
       <p className="muted">
         Four connected disciplines, from interface to infrastructure.
       </p>
-      <SkillsMap />
+      <SkillsMap reducedMotion={reduced} />
       <div className="education">
         <strong>Air University Islamabad</strong>
         <p>B.S. Software Engineering · CGPA 3.30 · 2024</p>
