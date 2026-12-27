@@ -25,6 +25,7 @@ import {
   stepLap,
   hz,
   length,
+  lapCount,
   maxTicks,
   type Lap,
 } from "./race";
@@ -173,7 +174,7 @@ export default function DesktopDrive({
           ? "Back on track"
           : lap.progress < lap.bestProgress - 3
             ? "Wrong way"
-            : "Lap 1/1";
+            : `Lap ${lap.completed + 1}/${lapCount}`;
       if (lap.finished || lap.inputs.length >= maxTicks) {
         clear();
         cancel();
@@ -359,7 +360,7 @@ export default function DesktopDrive({
             {racing ? (
               <div className={raceStyles.timer}>
                 <Flag size={16} />
-                <span ref={status}>Lap 1/1</span>
+                <span ref={status}>Lap 1/{lapCount}</span>
                 <progress
                   ref={progress}
                   max={length}

@@ -4,7 +4,7 @@ import { connect, initialize, retry } from "./lapDatabase.ts";
 
 const nameWindow = 10 * 60 * 1000;
 const raceWindow = (maxTicks * 1000) / hz + 5000;
-const standings = "SELECT name,ms FROM best_laps ORDER BY ms,player LIMIT 3";
+const standings = "SELECT name,ms FROM best_laps ORDER BY ms,player LIMIT 5";
 
 export function leaderboard(
   directory?: string,

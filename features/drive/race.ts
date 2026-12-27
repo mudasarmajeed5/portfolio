@@ -13,6 +13,7 @@ export const startIndex = 180;
 export const startLine = road[startIndex];
 export const length = road.length - 1;
 export const hz = 60;
+export const lapCount = 3;
 export const maxTicks = hz * 300;
 export const trackDistance = road
   .slice(1)
@@ -24,7 +25,7 @@ const spacing = length / checkpointCount;
 // Accelerate from rest, then cruise. The physics integrator applies acceleration
 // before displacement, so round down by one simulation step.
 export const minTicks = Math.floor(
-  hz * (minDistance / topSpeed + topSpeed / (2 * acceleration)),
+  hz * ((lapCount * minDistance) / topSpeed + topSpeed / (2 * acceleration)),
 );
 export const minLapMs = Math.round((minTicks * 1000) / hz);
 
@@ -54,6 +55,8 @@ export function startLap(c: Car) {
   place(c, startIndex);
   return {
     index: startIndex,
+    completed: 0,
+    lapStartDistance: 0,
     progress: 0,
     inputs: "",
     finished: false,
@@ -119,14 +122,25 @@ export function stepLap(lap: Lap, c: Car, bits: number) {
     ) {
       lap.checkpoints++;
     }
-    lap.finished =
+    if (
       lap.checkpoints === checkpointCount - 1 &&
-      lap.distance >= minDistance &&
-      lap.inputs.length + 1 >= minTicks &&
+      lap.distance - lap.lapStartDistance >= minDistance &&
       lap.progress >= length - 1 &&
       x < startLine.x &&
       c.x >= startLine.x &&
-      Math.abs(c.z - startLine.z) <= 5.2;
+      Math.abs(c.z - startLine.z) <= 5.2
+    ) {
+      lap.completed++;
+      if (lap.completed === lapCount) {
+        lap.finished = lap.inputs.length + 1 >= minTicks;
+      } else {
+        // Keep the car's speed, input history and total race time across the line.
+        lap.progress -= length;
+        lap.bestProgress = lap.progress;
+        lap.checkpoints = 0;
+        lap.lapStartDistance = lap.distance;
+      }
+    }
   }
   lap.lastX = c.x;
   lap.lastZ = c.z;
