@@ -1,5 +1,7 @@
 import {
   advance,
+  acceleration,
+  topSpeed,
   road,
   spawn,
   nearestSample,
@@ -12,6 +14,20 @@ export const startLine = road[startIndex];
 export const length = road.length - 1;
 export const hz = 60;
 export const maxTicks = hz * 300;
+export const trackDistance = road
+  .slice(1)
+  .reduce((sum, p, i) => sum + p.distanceTo(road[i]), 0);
+// Allow inside lines through bends. Every sector must still be visited in order.
+export const minDistance = trackDistance * 0.85;
+const checkpointCount = 25;
+const spacing = length / checkpointCount;
+// Accelerate from rest, then cruise. The physics integrator applies acceleration
+// before displacement, so round down by one simulation step.
+export const minTicks = Math.floor(
+  hz * (minDistance / topSpeed + topSpeed / (2 * acceleration)),
+);
+export const minLapMs = Math.round((minTicks * 1000) / hz);
+
 export type Score = { name: string; ms: number };
 export function formatTime(ms: number) {
   return (
@@ -43,6 +59,10 @@ export function startLap(c: Car) {
     finished: false,
     recovered: 0,
     bestProgress: 0,
+    distance: 0,
+    checkpoints: 0,
+    lastX: c.x,
+    lastZ: c.z,
   };
 }
 export type Lap = ReturnType<typeof startLap>;
@@ -63,24 +83,53 @@ export function encode(keys: Set<string>) {
 // Run the same fixed steps in the browser and on the server. Forward progress
 // decreases the spline index. Unwrap it so reversing cancels prior progress.
 export function stepLap(lap: Lap, c: Car, bits: number) {
-  const x = c.x;
+  const x = c.x,
+    z = c.z;
   advance(c, controls[bits], 1 / hz, []);
+  // Steering and drift add lateral velocity. Limit total race displacement to
+  // the same acceleration and speed envelope used by the minimum time check.
+  const limit =
+    Math.min(topSpeed, (acceleration * (lap.inputs.length + 1)) / hz) / hz;
+  const moved = Math.hypot(c.x - x, c.z - z);
+  if (moved > limit) {
+    c.x = x + ((c.x - x) * limit) / moved;
+    c.z = z + ((c.z - z) * limit) / moved;
+  }
   const index = nearestSample(c);
-  if (closest(c.x, c.z).d > 5.2) {
+  const raw = lap.index - index;
+  const delta = raw - length * Math.round(raw / length);
+  const distance = Math.hypot(c.x - lap.lastX, c.z - lap.lastZ);
+  // Never credit a position jump, an off-road excursion or the reset itself.
+  if (
+    distance > limit + 1e-8 ||
+    Math.abs(delta) > spacing / 2 ||
+    closest(c.x, c.z).d > 5.2
+  ) {
     place(c, lap.index);
     lap.recovered = hz;
   } else {
-    const delta = lap.index - index;
-    lap.progress += delta - length * Math.round(delta / length);
+    lap.distance += distance;
+    lap.progress += delta;
     lap.bestProgress = Math.max(lap.bestProgress, lap.progress);
     lap.index = index;
     lap.recovered = Math.max(0, lap.recovered - 1);
+    if (
+      lap.checkpoints < checkpointCount - 1 &&
+      lap.progress >= (lap.checkpoints + 1) * spacing
+    ) {
+      lap.checkpoints++;
+    }
     lap.finished =
+      lap.checkpoints === checkpointCount - 1 &&
+      lap.distance >= minDistance &&
+      lap.inputs.length + 1 >= minTicks &&
       lap.progress >= length - 1 &&
       x < startLine.x &&
       c.x >= startLine.x &&
       Math.abs(c.z - startLine.z) <= 5.2;
   }
+  lap.lastX = c.x;
+  lap.lastZ = c.z;
   lap.inputs += bits.toString(32);
 }
 
@@ -88,7 +137,7 @@ export function verifyLap(inputs: unknown) {
   if (
     typeof inputs !== "string" ||
     inputs.length > maxTicks ||
-    inputs.length < 10 * hz ||
+    inputs.length < minTicks ||
     !/^[0-9a-v]+$/.test(inputs)
   )
     return null;

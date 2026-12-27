@@ -115,13 +115,15 @@ export function spawn() {
   };
 }
 export type Car = ReturnType<typeof spawn>;
+export const topSpeed = 20;
+export const acceleration = 12;
 export function advance(
   c: Car,
   keys: Set<string>,
   dt: number,
   solids: Solid[],
   autoSteer = 0,
-  speedLimit = 20,
+  speedLimit = topSpeed,
 ) {
   const press = (key: string, arrow: string) =>
     Number(keys.has(key) || keys.has("arrow" + arrow));
@@ -143,7 +145,7 @@ export function advance(
     const target = keys.has(" ")
       ? 0
       : (gas > 0 ? speedLimit : gas < 0 ? -9 : 0) * c.grip;
-    const rate = keys.has(" ") ? 17 : c.brake ? 28 : !gas ? 6 : 12;
+    const rate = keys.has(" ") ? 17 : c.brake ? 28 : !gas ? 6 : acceleration;
     c.v += Math.sign(target - c.v) * Math.min(Math.abs(target - c.v), rate * t);
     c.turn += (steer - c.turn) * (1 - Math.exp(-14 * t));
     const rotation =

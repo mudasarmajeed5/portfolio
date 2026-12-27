@@ -4,8 +4,20 @@ import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { leaderboard } from "../../lib/laps.ts";
-import { spawn, road, nearestSample } from "./town.ts";
-import { startLap, stepLap, verifyLap, encode, hz, length } from "./race.ts";
+import { spawn, road, nearestSample, topSpeed, acceleration } from "./town.ts";
+import {
+  startLap,
+  stepLap,
+  verifyLap,
+  encode,
+  hz,
+  length,
+  trackDistance,
+  minTicks,
+  minDistance,
+  minLapMs,
+  startLine,
+} from "./race.ts";
 function recordedLap() {
   const c = spawn(),
     lap = startLap(c);
@@ -114,4 +126,63 @@ test("SQLite retains the fastest time per player and returns three names", (t) =
   } finally {
     read.close();
   }
+});
+
+test("minimum ranked time follows the circuit and standing start speed limit", () => {
+  assert.ok(trackDistance > 230 && trackDistance < 231);
+  assert.equal(minDistance, trackDistance * 0.85);
+  assert.ok(minLapMs > 10000);
+  assert.equal(verifyLap("1".repeat(minTicks - 1)), null);
+  assert.ok(
+    lap.distance >= minDistance && lap.distance <= (duration * topSpeed) / 1000,
+  );
+  assert.ok(lap.checkpoints > 0);
+  const c = spawn(),
+    run = startLap(c);
+  for (let i = 1; i <= 2 * hz; i++) {
+    const before = run.distance;
+    stepLap(run, c, 1);
+    assert.ok(
+      run.distance - before <=
+        Math.min(topSpeed, (i * acceleration) / hz) / hz + 1e-8,
+    );
+  }
+});
+test("a half-lap cut through the center earns no reset or finish distance", () => {
+  const c = spawn(),
+    run = startLap(c);
+  for (const input of lap.inputs) {
+    stepLap(run, c, parseInt(input, 32));
+    if (run.progress >= length / 2) break;
+  }
+  const { progress, distance, checkpoints } = run;
+  for (const point of [{ x: 0, z: 0 }, startLine]) {
+    c.x = point.x;
+    c.z = point.z;
+    stepLap(run, c, 0);
+    assert.equal(run.distance, distance);
+    assert.equal(run.progress, progress);
+    assert.equal(run.checkpoints, checkpoints);
+    assert.equal(run.finished, false);
+    assert.ok(run.recovered > 0);
+  }
+});
+test("distance and ordered checkpoints are independently required at the line", () => {
+  for (const missing of ["distance", "checkpoints"]) {
+    const c = spawn(),
+      run = startLap(c);
+    for (const input of lap.inputs.slice(0, -1))
+      stepLap(run, c, parseInt(input, 32));
+    run[missing] = 0;
+    stepLap(run, c, parseInt(lap.inputs.at(-1), 32));
+    assert.equal(run.finished, false);
+  }
+});
+test("extra travel near the finish cannot replace a full lap", () => {
+  const c = spawn(),
+    run = startLap(c);
+  for (let i = 0; i < 100 * hz; i++) stepLap(run, c, i % (3 * hz) < hz ? 1 : 2);
+  assert.ok(run.distance > trackDistance);
+  assert.equal(run.finished, false);
+  assert.equal(verifyLap(run.inputs), null);
 });

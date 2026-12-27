@@ -2,7 +2,7 @@ import { DatabaseSync } from "node:sqlite";
 import { mkdirSync } from "node:fs";
 import { join } from "node:path";
 import { createHash, randomUUID } from "node:crypto";
-import { verifyLap, hz, maxTicks } from "../features/drive/race.ts";
+import { verifyLap, hz, maxTicks, minLapMs } from "../features/drive/race.ts";
 
 const nameWindow = 10 * 60 * 1000;
 const raceWindow = (maxTicks * 1000) / hz + 5000;
@@ -50,7 +50,7 @@ CREATE INDEX IF NOT EXISTS finishes_expiry ON finishes(expires) WHERE ticket IS 
       const duration = Math.round((inputs.length * 1000) / hz);
       // Allow for different request latencies. Name entry happens after this check.
       if (
-        elapsed < 10000 ||
+        elapsed < minLapMs ||
         elapsed > raceWindow ||
         elapsed < duration - 1000 ||
         elapsed > duration + 5000
