@@ -22,7 +22,7 @@ export async function registerFinish(
   inputs: string,
   ms: number,
 ): Promise<Verification> {
-  const offline = { error: "Leaderboard unavailable. This lap is unranked." };
+  const offline = { error: "Leaderboard unavailable. This race is unranked." };
   try {
     const id = await start;
     if (!id) return offline;
@@ -30,7 +30,7 @@ export async function registerFinish(
     if (result?.ticket && result.ms === ms) return { ticket: result.ticket };
     return {
       error:
-        "Race timing or replay could not be verified. This lap is unranked.",
+        "Race timing or replay could not be verified. This race is unranked.",
     };
   } catch {
     return offline;

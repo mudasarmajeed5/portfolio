@@ -176,7 +176,7 @@
 }
 @media (max-width: 759px), (max-height: 620px) and (pointer: coarse) {
   .start {
-    left: calc(50% - 74px);
+    left: 50%;
     height: 45px;
   }
 }

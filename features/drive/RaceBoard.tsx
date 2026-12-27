@@ -1,7 +1,7 @@
 import type { Verification } from "./raceSession";
 import { useEffect, useRef, useState, type RefObject } from "react";
-import { Flag, Trophy, X } from "lucide-react";
-import { formatTime, type Score } from "./race";
+import { Trophy, X } from "lucide-react";
+import { lapCount, formatTime, type Score } from "./race";
 import styles from "./RaceBoard.module.css";
 
 export type RacePanel =
@@ -61,14 +61,18 @@ export default function RaceBoard({
         className={styles.sign}
         hidden={hidden}
         onClick={onShow}
-        aria-label="Race pavilion leaderboard"
+        aria-label="Town circuit leaderboard and race"
+        aria-describedby="race-standings"
       >
         <strong>
-          <Flag size={14} fill="currentColor" />
-          Town circuit
+          <Trophy size={14} /> Top 5 <span>· {lapCount} laps</span>
         </strong>
-        <span className={styles.smallBoard}>
-          {scores.length ? podium(scores) : "View leaderboard"}
+        <span id="race-standings" className={styles.smallBoard}>
+          {scores.length
+            ? podium(scores)
+            : offline
+              ? "Offline · Play race"
+              : "No scores yet · Play race"}
         </span>
       </button>
       {panel && (
@@ -177,7 +181,7 @@ function Results({
       <div className={styles.banner} />
       <h2 id="race-title">
         {result
-          ? "Lap complete!"
+          ? "Race complete!"
           : panel === "timeout"
             ? "Time’s up"
             : "Town circuit"}
@@ -186,11 +190,11 @@ function Results({
         <>
           <time className={styles.result}>{formatTime(result.ms)}</time>
           {!verified ? (
-            <p role="status">Checking your lap…</p>
+            <p role="status">Checking your race…</p>
           ) : "error" in verified ? (
             <p role="alert">{verified.error}</p>
           ) : saved ? (
-            <p role="status">Lap saved. Only your fastest time counts.</p>
+            <p role="status">Race saved. Only your fastest time counts.</p>
           ) : (
             <form
               onSubmit={(e) => {
@@ -218,12 +222,12 @@ function Results({
         </>
       ) : (
         <p>
-          Follow the gold arrows around one full lap. Cross the checkered line
-          within five minutes. Press P or tap Play race to start the timer.
+          Follow the gold arrows for {lapCount} full laps within five minutes.
+          Your total time counts. Press P or tap Play race to start the timer.
         </p>
       )}
       <h3>
-        <Trophy size={17} /> Top three
+        <Trophy size={17} /> Top 5
       </h3>
       {offline ? (
         <p>Leaderboard unavailable. You can still race.</p>

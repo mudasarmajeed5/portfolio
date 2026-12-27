@@ -56,9 +56,9 @@ Open the desktop with Enter or a swipe up. The intro also links directly to Proj
 
 ## Town circuit
 
-Open **Town circuit** in the central playground or press **P** near the checkered line by Home. Follow the gold arrows for one lap using keyboard or touch controls. Auto Drive is disabled while racing. The clock keeps running during off-track recovery. A five-minute limit bounds the replay size.
+Open **Town circuit** in the central playground or press **P** near the checkered line by Home. Follow the gold arrows for three laps using keyboard or touch controls. Auto Drive is disabled while racing. The clock keeps running during off-track recovery. A five-minute limit bounds the replay size.
 
-Ranked laps require 24 ordered checkpoints and a forward finish crossing. The server measures travel during replay and excludes recovery jumps. The distance floor allows 15% for inside lines. The time floor uses that distance, acceleration from rest and top speed.
+The leaderboard shows the five fastest players by total race time. Each of the three laps requires 24 ordered checkpoints and a forward finish crossing. The server measures travel during replay and excludes recovery jumps. The distance floor allows 15% for inside lines. The time floor uses that distance, acceleration from rest and top speed.
 
 The Node.js route at `/api/laps` records a single-use start, checks the finish against server time, and replays the controls. Network latency has a small allowance. A verified finish gives the player ten minutes to submit a public name. Only the fastest time per name counts. The server keeps a fingerprint of each claimed replay to reject exact duplicates. Names are case-insensitive and are not authenticated accounts.
 
