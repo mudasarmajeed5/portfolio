@@ -46,7 +46,15 @@ export const skillGroups = [
       },
       {
         name: "Integrations",
-        skills: ["Google Classroom", "Drive", "Gmail", "WhatsApp"],
+        skills: [
+          "n8n",
+          "Zapier",
+          "Make",
+          "Google Classroom",
+          "Drive",
+          "Gmail",
+          "WhatsApp",
+        ],
       },
     ],
   },
