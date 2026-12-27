@@ -1,8 +1,8 @@
 .toast {
   position: absolute;
   z-index: 30;
-  right: 20px;
-  bottom: 112px;
+  right: 12px;
+  bottom: 12px;
   display: flex;
   align-items: flex-start;
   gap: 12px;
@@ -67,5 +67,10 @@
 @media (prefers-reduced-motion: reduce) {
   .toast {
     animation: none;
+  }
+}
+@media (max-width: 1330px) {
+  .toast {
+    display: none;
   }
 }

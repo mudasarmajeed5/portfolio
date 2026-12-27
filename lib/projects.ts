@@ -56,11 +56,10 @@ export async function getProjects(): Promise<Project[]> {
     }),
   );
   const order = [
-    "civicconnect",
-    "construction-ai",
-    "gcr-pro",
     "lead-management-workspace",
-    "slack-clone",
+    "construction-ai",
+    "civicconnect",
+    "gcr-pro",
   ];
   return projects.sort((a, b) => order.indexOf(a.slug) - order.indexOf(b.slug));
 }

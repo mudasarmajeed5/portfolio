@@ -7,8 +7,8 @@ export const skillGroups = [
     branches: [
       { name: "Application", skills: ["TypeScript", "React", "Next.js"] },
       {
-        name: "Interface & state",
-        skills: ["Tailwind CSS", "Zustand", "TanStack Query"],
+        name: "Styling",
+        skills: ["Tailwind CSS"],
       },
     ],
   },
@@ -25,25 +25,18 @@ export const skillGroups = [
           "Express",
           "REST APIs",
           "Python / Flask",
-          "Zod",
-          "Inngest",
+          "Schema validation",
+          "Bun",
+          "Middleware",
         ],
       },
       {
         name: "Persistence",
-        skills: [
-          "PostgreSQL",
-          "Prisma",
-          "Drizzle ORM",
-          "MongoDB / Mongoose",
-          "Supabase",
-          "Convex",
-          "GridFS",
-        ],
+        skills: ["PostgreSQL", "Prisma", "Drizzle ORM", "MongoDB", "Supabase"],
       },
       {
         name: "Practices",
-        skills: ["Clean architecture", "Git", "Vitest", "Database migrations"],
+        skills: ["Git", "Vitest", "Integration testing", "Agile"],
       },
     ],
   },
@@ -56,9 +49,8 @@ export const skillGroups = [
       {
         name: "AI applications",
         skills: [
-          "Agent harnesses",
-          "Tool integration",
-          "LLM routing",
+          "Prompt pipelines",
+          "LLM output validation",
           "Gemini",
           "OpenRouter",
           "Workflow automation",
@@ -66,16 +58,7 @@ export const skillGroups = [
       },
       {
         name: "Access & providers",
-        skills: [
-          "OAuth 2.0",
-          "JWT",
-          "Role-based access",
-          "Better Auth",
-          "NextAuth.js",
-          "Webhooks",
-          "Stripe",
-          "Google APIs",
-        ],
+        skills: ["WhatsApp", "WebRTC", "Google APIs"],
       },
     ],
   },
@@ -87,18 +70,11 @@ export const skillGroups = [
     branches: [
       {
         name: "Hosting & administration",
-        skills: [
-          "Linux",
-          "Alpine Linux",
-          "AWS EC2",
-          "Nginx",
-          "Self-hosting",
-          "Bash scripting",
-        ],
+        skills: ["Linux", "Docker", "AWS EC2", "Nginx", "CI/CD"],
       },
       {
         name: "Networking",
-        skills: ["DNS & domains", "Firewalls & ports", "Load balancing"],
+        skills: ["DNS"],
       },
     ],
   },

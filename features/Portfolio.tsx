@@ -22,6 +22,7 @@ import {
   FolderOpen as Folder,
   Gamepad2,
   LayoutGrid as Grid3X3,
+  List,
   Home,
   LockKeyhole,
   Mail,
@@ -36,7 +37,9 @@ import {
   Wifi,
   X,
 } from "lucide-react";
-import Snake from "./Snake";
+import dynamic from "next/dynamic";
+import ResumeLink from "./ResumeLink";
+const Snake = dynamic(() => import("./Snake"));
 import {
   usePortfolioNavigation,
   type FileSection,
@@ -231,6 +234,7 @@ function AppWindow({
   );
 }
 export default function Portfolio({ projects }: { projects: Project[] }) {
+  const [list, setList] = useState(false);
   const [unlocked, setUnlocked] = useState(false);
   const [open, setOpen] = useState<AppId[]>(["projects"]);
   const { location, navigate, back, forward, canBack, canForward } =
@@ -416,11 +420,7 @@ export default function Portfolio({ projects }: { projects: Project[] }) {
                   {app.id === "projects" && <small>{projects.length}</small>}
                 </button>
               ))}
-            <div className="sidebar-note">
-              TypeScript · Node.js
-              <br />
-              Next.js · PostgreSQL
-            </div>
+            <ResumeLink />
           </aside>
           <div className="file-content" ref={contentRef}>
             <div className="file-toolbar">
@@ -451,9 +451,18 @@ export default function Portfolio({ projects }: { projects: Project[] }) {
                   <Home size={15} />
                 </button>
                 <ChevronRight size={13} />
-                {fileSection === "home"
-                  ? "Home"
-                  : apps.find((app) => app.id === fileSection)?.name}
+                {fileSection === "home" ? (
+                  "Home"
+                ) : selected ? (
+                  <button
+                    className="crumb"
+                    onClick={() => navigate("projects")}
+                  >
+                    Projects
+                  </button>
+                ) : (
+                  apps.find((app) => app.id === fileSection)?.name
+                )}
                 {selected && (
                   <>
                     <ChevronRight size={13} />
@@ -537,12 +546,30 @@ export default function Portfolio({ projects }: { projects: Project[] }) {
                   <div>
                     <h1>Projects</h1>
                     <p>
-                      Business tools, connected APIs, and real-time products.
+                      {projects.length} projects · Select a folder to read about
+                      the work.
                     </p>
                   </div>
-                  <span>{projects.length} projects</span>
+                  <div className="view-switch">
+                    <button
+                      aria-label="Grid view"
+                      aria-pressed={!list}
+                      onClick={() => setList(false)}
+                    >
+                      <Grid3X3 size={18} />
+                    </button>
+                    <button
+                      aria-label="List view"
+                      aria-pressed={list}
+                      onClick={() => setList(true)}
+                    >
+                      <List size={19} />
+                    </button>
+                  </div>
                 </div>
-                <div className="folder-grid project-grid">
+                <div
+                  className={`folder-grid project-grid ${list ? "list-view" : ""}`}
+                >
                   {projects.map((p) => (
                     <button
                       className="file-folder"
@@ -577,30 +604,28 @@ export default function Portfolio({ projects }: { projects: Project[] }) {
             m<span>.</span>
           </div>
           <h1>
-            Mudassar Majeed<span>Full-stack & backend developer.</span>
+            Mudassar Majeed
+            <span>Software Engineer · Full-Stack & AI Applications</span>
           </h1>
           <p>
-            I build AI-native business software with TypeScript, Node.js,
-            Next.js, and PostgreSQL — connecting APIs, agents, background jobs,
-            and the Linux infrastructure that runs them.
+            I build web applications and AI tools with TypeScript, Next.js,
+            Node.js and Bun. My work connects sales conversations to follow-ups
+            and construction plans to cost estimates.
           </p>
           <div className="welcome-actions">
             <button className="primary" onClick={() => launch("projects")}>
               <Folder size={17} /> Explore my projects
             </button>
-            <Link className="preview-link" href="/preview" target="_blank">
-              <ScanEye size={16} /> Read as a page
-            </Link>
+            <ResumeLink />
             <button onClick={() => launch("contact")}>
               Let’s talk <ChevronRight size={16} />
             </button>
           </div>
           <AboutEngineering />
           <div className="welcome-footer">
-            <span>
-              <i /> Open to opportunities
-            </span>
-            <span>Rawalpindi, Pakistan</span>
+            <a href="mailto:mudasarmajeed5@proton.me">Email</a>
+            <a href="https://github.com/mudasarmajeed5">GitHub ↗</a>
+            <a href="https://linkedin.com/in/mudasarmajeed5">LinkedIn ↗</a>
           </div>
         </article>
       );
@@ -712,21 +737,32 @@ export default function Portfolio({ projects }: { projects: Project[] }) {
         inert={unlocked}
         {...unlockGesture}
       >
-        <div className="lock-time">
-          <Clock large />
-        </div>
-        <p>Business software · APIs · AI workflows</p>
         <button className="lock-profile" data-sound="unlock" onClick={unlock}>
-          <span className="lock-avatar">m.</span>
+          <span className="lock-avatar" aria-hidden="true">
+            m.
+          </span>
           <strong>Mudassar Majeed</strong>
-          <span>Full-stack & backend developer</span>
+          <span>Software Engineer · Full-Stack & AI Applications</span>
           <span className="unlock-prompt">
-            <ArrowUp size={17} /> Click, swipe up, or press Enter
+            <ArrowUp size={17} /> Open desktop
           </span>
         </button>
-        <Link className="lock-read-link" href="/preview">
-          Browse portfolio as a page <ChevronRight size={15} />
-        </Link>
+        <nav className="intro-links" aria-label="Portfolio shortcuts">
+          <button
+            onClick={() => {
+              unlock();
+              launch("projects");
+            }}
+            data-sound="unlock"
+          >
+            <Folder size={17} /> Projects
+          </button>
+          <ResumeLink />
+          <Link href="/preview">
+            <ScanEye size={17} /> Read as a page
+          </Link>
+        </nav>
+        <small className="intro-hint">Swipe up or press Enter to open</small>
       </section>
       <div
         className={`desktop-session ${hasMaximizedWindow ? "has-maximized-window" : ""}`}
@@ -755,8 +791,7 @@ export default function Portfolio({ projects }: { projects: Project[] }) {
           />
         </div>
         <div className="desktop-label">
-          <span>MUDASSAR’S WORKSPACE</span>
-          <p>Take a look around.</p>
+          <span>WORKSPACE</span>
         </div>
         <div className="desktop-icons" inert={overview}>
           {apps
@@ -854,7 +889,14 @@ export default function Portfolio({ projects }: { projects: Project[] }) {
           />
         </div>
         <NavigationHint
-          active={unlocked && !overview && Boolean(front) && front !== "snake"}
+          active={
+            unlocked &&
+            !overview &&
+            front === "projects" &&
+            canBack &&
+            !compact &&
+            !hasMaximizedWindow
+          }
           context={
             front !== "projects"
               ? "window"

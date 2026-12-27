@@ -3,7 +3,8 @@
 import { useState } from "react";
 import Image from "next/image";
 import { FolderOpen, Mail } from "lucide-react";
-import SkillsMap from "./skills/SkillsMap";
+import dynamic from "next/dynamic";
+const SkillsMap = dynamic(() => import("./skills/SkillsMap"));
 import type { Project } from "@/lib/projects";
 
 export function Cover({ image, title }: { image?: string; title: string }) {
@@ -110,10 +111,10 @@ export function ExperienceContent() {
     {
       date: "Jul 2025 – Sep 2025",
       role: "Backend Developer",
-      company: "Khuda Hafiz · Air University E-9, Islamabad",
+      company: "Khuda Hafiz · Islamabad",
       items: [
         "Built REST APIs, authentication, and external integrations with Node.js, Express, and TypeScript.",
-        "Led eight developer interns and received the Best Intern award for technical delivery and team leadership.",
+        "Led eight developer interns and received the Best Intern award among 12 developers.",
       ],
     },
     {
@@ -123,15 +124,6 @@ export function ExperienceContent() {
       items: [
         "Built responsive React interfaces for the web platform, working directly with the Director of Marketing.",
         "Created reusable frontend components and connected business REST APIs to customer-facing workflows.",
-      ],
-    },
-    {
-      date: "1 year · freelance",
-      role: "Freelance Developer",
-      company: "Independent · Remote",
-      items: [
-        "Delivered web development projects for clients, translating requirements into interfaces and API integrations.",
-        "Handled implementation, feedback, and iteration across project delivery.",
       ],
     },
   ];
@@ -172,7 +164,7 @@ export function SkillsContent() {
       <SkillsMap />
       <div className="education">
         <strong>Air University Islamabad</strong>
-        <p>B.S. Software Engineering · GPA 3.39</p>
+        <p>B.S. Software Engineering · CGPA 3.30 · 2024</p>
       </div>
     </article>
   );
@@ -190,7 +182,7 @@ export function ContactContent() {
         I’d love to hear about it.
       </p>
       <a className="primary" href="mailto:mudasarmajeed5@proton.me">
-        <Mail size={17} /> Send me an email
+        <Mail size={17} /> mudasarmajeed5@proton.me
       </a>
       <div className="contact-links">
         <a
@@ -208,7 +200,7 @@ export function ContactContent() {
           LinkedIn ↗
         </a>
       </div>
-      <small>English & Urdu · Based in Pakistan</small>
+      <small>Rawalpindi, Pakistan</small>
     </article>
   );
 }

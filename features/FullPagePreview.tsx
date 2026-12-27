@@ -2,6 +2,7 @@
 import { useEffect } from "react";
 import Link from "next/link";
 import { ArrowLeft, Mail } from "lucide-react";
+import ResumeLink from "./ResumeLink";
 import { AboutEngineering } from "./AboutEngineering";
 import type { Project } from "@/lib/projects";
 import {
@@ -34,20 +35,17 @@ export default function FullPagePreview({ projects }: { projects: Project[] }) {
       <section id="about" className="preview-intro">
         <h1>
           Mudassar Majeed
-          <span>
-            Business software.
-            <br />
-            From API to interface.
-          </span>
+          <span>Software Engineer · Full-Stack &amp; AI Applications</span>
         </h1>
         <p>
-          I build AI-native business applications, backend systems, and the
-          infrastructure that runs them. TypeScript, Node.js, Next.js, and
-          PostgreSQL — with hands-on Linux administration and self-hosting.
+          I build web applications and AI tools with TypeScript, Next.js,
+          Node.js and Bun. My work ranges from a WhatsApp sales copilot to
+          software that turns construction plans into estimates.
         </p>
         <a className="primary" href="#projects">
-          Explore five projects ↗
+          Explore {projects.length} projects ↗
         </a>{" "}
+        <ResumeLink />{" "}
         <a className="preview-contact" href="mailto:mudasarmajeed5@proton.me">
           <Mail size={17} /> Let’s talk
         </a>

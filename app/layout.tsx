@@ -3,6 +3,7 @@ import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
 import "./refinements.css";
 import "./pixel-mobile.css";
+import "./desktop.css";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -21,7 +22,8 @@ export const viewport: Viewport = {
 };
 
 export const metadata: Metadata = {
-  title: "Mudassar Majeed | Full-Stack & Backend Developer",
+  metadataBase: new URL("https://imudassar.me"),
+  title: "Mudassar Majeed | Software Engineer · Full-Stack & AI Applications",
   description:
     "Mudassar Majeed builds full-stack business software with TypeScript, Node.js, Next.js, and PostgreSQL. Explore projects, experience, and contact details.",
 };
