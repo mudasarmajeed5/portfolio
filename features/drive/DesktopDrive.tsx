@@ -9,6 +9,7 @@ import {
 import { carSound } from "./carSound";
 import { Flag, Megaphone, Moon, Sun, Trophy } from "lucide-react";
 import { nightAmount } from "./night";
+import { Snowfall } from "./Snowfall";
 import { world } from "./world";
 import { advance, spawn, stops, autoDrive, tourDirection } from "./town";
 import { directions, type Destination } from "./drive";
@@ -374,6 +375,9 @@ export default function DesktopDrive({
         onStart={play}
       />
       <canvas ref={canvas} className={styles.world} aria-hidden />
+      {scene && !paused && (
+        <Snowfall view={scene.snowView} driving={driving} reduced={reduced} />
+      )}
       {scene &&
         !paused &&
         (driving ? (

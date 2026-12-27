@@ -1,4 +1,5 @@
-import { paintSnow, snowCover } from "./snow";
+import { treeCanopy } from "./treeCanopy";
+import { paintSnow } from "./snow";
 import { paintStart, pavilion } from "./circuit";
 import { streetLights, type TownLights } from "./night";
 import * as T from "three";
@@ -195,37 +196,7 @@ export function scenery(scene: T.Scene, focus: T.Vector3) {
     shade(x, z, r * 1.25);
     block(x, z, 0.55, 0.55);
     put(x, 0, z, 0.45, r * 1.6, 0.45, wood, 3);
-    const green = ["#47845a", "#589352", "#81a643", "#317864", "#e39a39"][
-      Math.floor(rand() * 5)
-    ];
-    const frost = snowCover(x, z);
-    for (let i = 0; i < 3; i++) {
-      const tx = x + (pine ? 0 : (rand() - 0.5) * r);
-      const tz = z + (pine ? 0 : (rand() - 0.5) * r);
-      put(
-        tx,
-        r * (0.52 + i * 0.52),
-        tz,
-        r * (1.8 - i * 0.32),
-        r * 1.7,
-        r * (1.8 - i * 0.32),
-        pine ? "#30705a" : green,
-        pine ? 2 : 1,
-      );
-      if (frost > 0.15 && (pine || i === 2)) {
-        const w = r * (1.8 - i * 0.32) * (0.62 + frost * 0.34);
-        put(
-          tx,
-          r * (pine ? 1.05 + i * 0.52 : 2.48),
-          tz,
-          w,
-          r * (pine ? 1.27 : 0.9),
-          w,
-          "#edf8ff",
-          pine ? 2 : 1,
-        );
-      }
-    }
+    treeCanopy(x, z, r, pine, rand, put);
     for (let i = 0; i < 14; i++)
       oval(x + rand() * 4 - 2, z + rand() * 4 - 2, 0.15, 0.07, "#b3883d");
   }
