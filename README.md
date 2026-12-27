@@ -4,18 +4,26 @@ A GNOME-inspired portfolio desktop with a system bar, application dock, movable 
 
 ## Development
 
-Use npm and the committed `package-lock.json`:
+Use pnpm with the committed lockfile. The test commands below use Node.js 24.
 
 ```sh
-npm ci
-npm run dev
+pnpm install --frozen-lockfile
+pnpm dev
 ```
 
-Open http://localhost:3000. Run `npm run lint` and `npm run build` before submitting changes. `npm start` serves a production build. The build downloads the configured Geist fonts from Google Fonts.
+Open http://localhost:3000. Before submitting changes, run the following checks.
+
+```sh
+node --test features/hooks/usePortfolioNavigation.test.mjs features/snakeGame.test.mjs
+pnpm lint
+pnpm build
+```
+
+`pnpm start` serves a production build. The build downloads the configured Geist fonts from Google Fonts.
 
 ## Adding projects
 
-Create a `.md` file in `content/projects/`. Files are discovered automatically at build time, sorted by filename, and displayed as folders in the Projects app.
+Create a `.md` file in `content/projects/`. Files are discovered automatically at build time, ordered by the slug list in `lib/projects.ts`, and displayed as folders in the Projects app.
 
 ```md
 ---
@@ -31,16 +39,26 @@ More details about the work and its results.
 ![A screen from the project](/projects/my-project/screen.jpg)
 ```
 
-Metadata uses one scalar value per line. `title`, `category`, `technologies`, `image`, and `description` are supported. The first paragraph supplies the description when it is omitted. Body paragraphs and standalone Markdown images appear inside the opened folder.
+Metadata uses one scalar value per line. `title`, `category`, `technologies`, `image`, `liveUrl`, `repository`, and `description` are supported. The first paragraph supplies the description when it is omitted. Body paragraphs and standalone Markdown images appear inside the opened folder.
 
 Place local images in `public/projects/my-project/`. A missing cover or body image shows a styled placeholder. Adding the referenced file makes it appear on the next page load after deployment; no component changes are needed. Rebuild and deploy after changing Markdown content or adding assets.
 
-## Themes and game
+## Desktop controls
 
-Launch apps from the desktop, dock, or searchable Activities view. The Files window browses Home, About, Projects, Experience, Skills, and Contact in place, with breadcrumbs and mobile location tabs. Windows support dragging, minimizing, maximizing, and closing; on phones they fill the workspace above the dock. Three themes apply across the portfolio. The selected theme and Snake best score are saved locally on the visitor’s device. Snake uses a canvas animation loop with interpolated movement and queued input. It accepts arrows/WASD while focused, swipe or directional buttons on phones, Space to pause, and has pause/resume and restart controls. It pauses when its window is inactive or the page is hidden.
+Open the desktop with Enter or a swipe up. The intro also links directly to Projects, the résumé PDF and `/preview`. The four published projects follow the résumé. Keep unpublished drafts outside `content/projects/`.
+
+- **Ctrl + K** opens Activities. Search for an app and press Enter. Escape closes the overlay.
+- **Ctrl + backtick** cycles through windows. Drag a title bar to either side to tile a window or to the top to maximize it.
+- **Files** supports project folders, list view, breadcrumbs and left/right history navigation. On phones, use the bottom bar and More.
+- **Terminal** supports `help`, `about`, `skills`, `projects`, `contact` and `clear`. Commands display portfolio content locally.
+- **Appearance** saves theme, accent, wallpaper and reduced motion preferences on this device. Use the tray for quick settings.
+
+## Snake
+
+Start with Play, Space or a direction. Steer with arrow keys, WASD, swipes or the directional buttons. Space pauses or resumes. Switching windows, hiding the page or losing focus pauses play. Restart resets the board and keeps the best score on the device.
 
 ## Preview, animation, and audio
 
-Use the **Full page preview** link inside Files to read the portfolio at `/preview`, without desktop windows. The preview and desktop share project content, experience, and skills.
+Use the **Read as a page** link inside Files to read the portfolio at `/preview`, without desktop windows. The preview and desktop share project content, experience, and skills.
 
 The lock screen slides away to reveal the desktop and honors reduced-motion preferences. Tap, lock, and unlock sounds are generated locally through Web Audio; no MP3 downloads are needed. Mute sounds from the top bar or Appearance. The preference is stored on the visitor’s device.

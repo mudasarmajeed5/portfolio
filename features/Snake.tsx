@@ -33,6 +33,9 @@ export default function Snake({ active = true }: { active?: boolean }) {
   useEffect(() => {
     const context = canvas.current?.getContext("2d", { alpha: true });
     if (!context) return;
+    if (active && game.current.status === "ready") {
+      container.current?.focus({ preventScroll: true });
+    }
     let frame = 0;
     let last = 0;
     let elapsed = 0;
@@ -205,6 +208,7 @@ export default function Snake({ active = true }: { active?: boolean }) {
     <div
       ref={container}
       className="game-card"
+      role="group"
       tabIndex={0}
       aria-label="Snake game. Arrow keys or WASD to move. Space to pause."
       onBlur={(e) => {
@@ -284,7 +288,9 @@ export default function Snake({ active = true }: { active?: boolean }) {
           </button>
         )}
       </div>
-      <p className="game-hint">Arrow keys / WASD to steer · Space to pause</p>
+      <p className="game-hint">
+        Arrow keys / WASD to steer · Space to play or pause
+      </p>
       <div className="dpad">
         {(
           [

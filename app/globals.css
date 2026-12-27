@@ -1124,7 +1124,7 @@ button:hover:not(:disabled) {
     padding: 30px;
   }
 }
-@media (max-width: 759px) {
+@media ((max-width: 759px) or ((pointer: coarse) and (max-height: 500px))) {
   .system-bar {
     height: 32px;
     padding: 0 6px;
@@ -1620,7 +1620,7 @@ button:hover:not(:disabled) {
   color: var(--muted);
   padding: 25px 0 35px;
 }
-@media (max-width: 759px) {
+@media ((max-width: 759px) or ((pointer: coarse) and (max-height: 500px))) {
   .sound-toggle {
     right: 75px;
   }
@@ -1837,7 +1837,7 @@ button:hover:not(:disabled) {
     margin: 10px 0 20px;
   }
 }
-@media (max-width: 759px) {
+@media ((max-width: 759px) or ((pointer: coarse) and (max-height: 500px))) {
   .project-grid {
     padding: 16px;
     gap: 12px;
@@ -2045,7 +2045,7 @@ button:hover:not(:disabled) {
     width: calc(100vw - 80px);
   }
 }
-@media (max-width: 759px) {
+@media ((max-width: 759px) or ((pointer: coarse) and (max-height: 500px))) {
   .app-window {
     width: auto;
   }
@@ -2121,7 +2121,7 @@ button:hover:not(:disabled) {
 .job ul {
   margin-bottom: 0;
 }
-@media (max-width: 759px) {
+@media ((max-width: 759px) or ((pointer: coarse) and (max-height: 500px))) {
   .job {
     grid-template-columns: 1fr;
     gap: 12px;
@@ -2132,7 +2132,7 @@ button:hover:not(:disabled) {
 }
 
 /* Fit the playfield to the space left after controls, including when snapped. */
-@media (min-width: 760px) {
+@media (min-width: 760px) and ((pointer: fine) or (min-height: 501px)) {
   .app-window.app-snake:not(.maximized) {
     height: min(700px, 96%);
     width: min(490px, 95vw);
@@ -2171,7 +2171,7 @@ button:hover:not(:disabled) {
 }
 .game-hint { text-align: center; }
 .game-actions button, .dpad button { min-height: 44px; }
-@media (any-pointer: coarse), (max-width: 759px) {
+@media (any-pointer: coarse), ((max-width: 759px) or ((pointer: coarse) and (max-height: 500px))) {
   .game-hint { display: none; }
   .dpad { display: flex; }
 }

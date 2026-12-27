@@ -17,7 +17,7 @@ export default function Terminal({
     if (active) input.current?.focus({ preventScroll: true });
   }, [active]);
   useEffect(() => {
-    input.current?.scrollIntoView({ block: "nearest" });
+    input.current?.scrollIntoView({ block: "end", behavior: "instant" });
   }, [lines]);
   const commands = new Map([
     ["help", "about    skills    projects    contact    clear"],

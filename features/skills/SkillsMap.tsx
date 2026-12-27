@@ -4,16 +4,11 @@ import {
   useId,
   useRef,
   useState,
+  useSyncExternalStore,
   type CSSProperties,
   type KeyboardEvent,
 } from "react";
-import {
-  AnimatePresence,
-  LayoutGroup,
-  motion,
-  useInView,
-  useReducedMotion,
-} from "motion/react";
+import { AnimatePresence, LayoutGroup, motion, useInView } from "motion/react";
 import {
   Braces,
   Database,
@@ -25,6 +20,14 @@ import {
 } from "lucide-react";
 import { skillGroups } from "./skillGroups";
 import styles from "./SkillsMap.module.css";
+
+const motionQuery = "(prefers-reduced-motion: reduce)";
+
+function subscribeMotion(notify: () => void) {
+  const media = window.matchMedia(motionQuery);
+  media.addEventListener("change", notify);
+  return () => media.removeEventListener("change", notify);
+}
 
 const icons = [Braces, Database, Sparkles, Server];
 
@@ -38,7 +41,12 @@ export default function SkillsMap({
   const tabs = useRef<(HTMLButtonElement | null)[]>([]);
   const [active, setActive] = useState(1);
   const [paused, setPaused] = useState(false);
-  const reduced = useReducedMotion() || reducedMotion;
+  const systemReduced = useSyncExternalStore(
+    subscribeMotion,
+    () => window.matchMedia(motionQuery).matches,
+    () => false,
+  );
+  const reduced = systemReduced || reducedMotion;
   const visible = useInView(canvas, { amount: 0.15 });
   const running = visible && !paused && !reduced;
   const group = skillGroups[active];

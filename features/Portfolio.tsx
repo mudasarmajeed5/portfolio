@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
+import { flushSync } from "react-dom";
 import type { Project } from "@/lib/projects";
 import {
   ProjectDocument,
@@ -212,15 +213,9 @@ function AppWindow({
               return;
             event.currentTarget.setPointerCapture(event.pointerId);
             const bounds = event.currentTarget.getBoundingClientRect();
-            if (snap) {
-              setSnap(null);
-              setPosition({ x: 0, y: 0 });
-            }
             drag.current = {
-              minX: snap ? 0 : position.x - bounds.left + 8,
-              maxX: snap
-                ? 0
-                : position.x + window.innerWidth - bounds.right - 8,
+              minX: position.x - bounds.left + 8,
+              maxX: position.x + window.innerWidth - bounds.right - 8,
               x: event.clientX,
               y: event.clientY,
               startX: position.x,
@@ -229,6 +224,23 @@ function AppWindow({
           }}
           onPointerMove={(event) => {
             if (!drag.current) return;
+            if (snap) {
+              // Measure the restored width once and keep the cursor on the title bar.
+              const state = drag.current;
+              if (
+                Math.hypot(event.clientX - state.x, event.clientY - state.y) < 5
+              )
+                return;
+              const bar = event.currentTarget;
+              const ratio =
+                (state.x - bar.getBoundingClientRect().left) / bar.offsetWidth;
+              flushSync(() => setSnap(null));
+              const bounds = bar.getBoundingClientRect();
+              state.minX = 8 - bounds.left;
+              state.maxX = window.innerWidth - bounds.right - 8;
+              state.startX = state.x - bounds.left - ratio * bounds.width;
+              state.startY = state.y - bounds.top - bounds.height / 2;
+            }
             setPreview(
               event.clientX < 32
                 ? "left"
@@ -332,7 +344,9 @@ export default function Portfolio({ projects }: { projects: Project[] }) {
   const [query, setQuery] = useState("");
   const [compact, setCompact] = useState(false);
   useEffect(() => {
-    const media = window.matchMedia("(max-width: 759px)");
+    const media = window.matchMedia(
+      "(max-width: 759px), (pointer: coarse) and (max-height: 500px)",
+    );
     const update = () => setCompact(media.matches);
     const frame = requestAnimationFrame(update);
     media.addEventListener("change", update);
@@ -372,7 +386,7 @@ export default function Portfolio({ projects }: { projects: Project[] }) {
   const unlockGesture = useSwipeAction(unlock);
   const contentRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
-    contentRef.current?.scrollTo({ top: 0 });
+    contentRef.current?.scrollTo({ top: 0, behavior: "instant" });
   }, [fileSection, selected]);
   useEffect(() => {
     if (!menu) return;
@@ -885,7 +899,10 @@ export default function Portfolio({ projects }: { projects: Project[] }) {
         </button>
         <button
           className="system-clock"
-          onClick={() => unlocked && launch("about")}
+          onClick={() => {
+            unlock();
+            launch("about");
+          }}
         >
           <Clock />
         </button>

@@ -1,7 +1,7 @@
 .bar {
   display: none;
 }
-@media (max-width: 759px) {
+@media ((max-width: 759px) or ((pointer: coarse) and (max-height: 500px))) {
   .bar {
     position: absolute;
     inset: 0 0 auto;

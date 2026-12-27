@@ -292,17 +292,17 @@ a {
   align-items: center;
   line-height: 1.5;
 }
-@media (min-width: 760px) {
+@media (min-width: 760px) and ((pointer: fine) or (min-height: 501px)) {
   .app-window:not(.maximized) {
     left: 50%;
   }
 }
-@media (max-width: 1050px) and (min-width: 760px) {
+@media (max-width: 1050px) and (min-width: 760px) and ((pointer: fine) or (min-height: 501px)) {
   .app-window:not(.maximized) {
     width: calc(100vw - 64px);
   }
 }
-@media (max-width: 759px) {
+@media ((max-width: 759px) or ((pointer: coarse) and (max-height: 500px))) {
   .windows-layer {
     inset: 44px 0 calc(104px + env(safe-area-inset-bottom));
   }
@@ -460,14 +460,14 @@ a {
 .dock-mobile-label {
   display: none;
 }
-@media (min-width: 760px) {
+@media (min-width: 760px) and ((pointer: fine) or (min-height: 501px)) {
   .file-content .document-app h1,
   .file-content .project-detail h1 {
     font-size: clamp(1.625rem, 1.35rem + 1.3cqi, 2.125rem);
   }
 }
 /* Phones use one content surface with direct, labeled navigation. */
-@media (max-width: 759px) {
+@media ((max-width: 759px) or ((pointer: coarse) and (max-height: 500px))) {
   .desktop {
     background: var(--bg);
   }
@@ -538,7 +538,7 @@ a {
 .mobile-menu-chevron {
   display: none;
 }
-@media (max-width: 759px) {
+@media ((max-width: 759px) or ((pointer: coarse) and (max-height: 500px))) {
   .mobile-menu-backdrop {
     display: block;
     position: absolute;
