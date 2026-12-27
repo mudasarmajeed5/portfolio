@@ -1,3 +1,4 @@
+import { paintSnow, snowCover } from "./snow";
 import { paintStart, pavilion } from "./circuit";
 import { streetLights, type TownLights } from "./night";
 import * as T from "three";
@@ -45,6 +46,7 @@ export function scenery(scene: T.Scene, focus: T.Vector3) {
       rand() * 4,
       rand() < 0.5 ? "#e3d68020" : "#397d6220",
     );
+  paintSnow(g);
   oval(22, 24, 12.5, 8.75, "#e8cc94");
   oval(22, 24, 10, 7, "#7fcac1");
   oval(22, 24, 9, 6, "#56a8ac");
@@ -196,17 +198,34 @@ export function scenery(scene: T.Scene, focus: T.Vector3) {
     const green = ["#47845a", "#589352", "#81a643", "#317864", "#e39a39"][
       Math.floor(rand() * 5)
     ];
-    for (let i = 0; i < 3; i++)
+    const frost = snowCover(x, z);
+    for (let i = 0; i < 3; i++) {
+      const tx = x + (pine ? 0 : (rand() - 0.5) * r);
+      const tz = z + (pine ? 0 : (rand() - 0.5) * r);
       put(
-        x + (pine ? 0 : (rand() - 0.5) * r),
+        tx,
         r * (0.52 + i * 0.52),
-        z + (pine ? 0 : (rand() - 0.5) * r),
+        tz,
         r * (1.8 - i * 0.32),
         r * 1.7,
         r * (1.8 - i * 0.32),
         pine ? "#30705a" : green,
         pine ? 2 : 1,
       );
+      if (frost > 0.15 && (pine || i === 2)) {
+        const w = r * (1.8 - i * 0.32) * (0.62 + frost * 0.34);
+        put(
+          tx,
+          r * (pine ? 1.05 + i * 0.52 : 2.48),
+          tz,
+          w,
+          r * (pine ? 1.27 : 0.9),
+          w,
+          "#edf8ff",
+          pine ? 2 : 1,
+        );
+      }
+    }
     for (let i = 0; i < 14; i++)
       oval(x + rand() * 4 - 2, z + rand() * 4 - 2, 0.15, 0.07, "#b3883d");
   }
