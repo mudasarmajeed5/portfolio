@@ -5,7 +5,8 @@ async function post(body: object) {
     body: JSON.stringify(body),
     signal: AbortSignal.timeout(8000),
   });
-  if (!response.ok) return null;
+  if (response.status === 400) return null;
+  if (!response.ok) throw Error("Leaderboard unavailable");
   return response.json();
 }
 export async function registerStart(): Promise<string | null> {

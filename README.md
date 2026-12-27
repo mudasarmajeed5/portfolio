@@ -62,7 +62,16 @@ Ranked laps require 24 ordered checkpoints and a forward finish crossing. The se
 
 The Node.js route at `/api/laps` records a single-use start, checks the finish against server time, and replays the controls. Network latency has a small allowance. A verified finish gives the player ten minutes to submit a public name. Only the fastest time per name counts. The server keeps a fingerprint of each claimed replay to reject exact duplicates. Names are case-insensitive and are not authenticated accounts.
 
-Use Node.js 24 for the built-in `node:sqlite` module. The server creates `.race-data/laps.sqlite` on first use. Set `RACE_DATA_DIR` to a writable, persistent directory outside the public web root to keep scores across releases. Use one persistent server for a shared leaderboard. Ephemeral or read-only hosting cannot reliably retain the database.
+### Leaderboard storage
+
+Local development uses SQLite at `.race-data/laps.sqlite`. Set `RACE_DATA_DIR` to use another persistent directory. For a shared leaderboard on Vercel, connect [Turso](https://vercel.com/marketplace/tursocloud) to the portfolio project, check that production has both server-only variables below, then redeploy.
+
+- `TURSO_DATABASE_URL` is the database URL starting with `libsql://` or `https://`.
+- `TURSO_AUTH_TOKEN` must allow reads, writes and initial table creation.
+
+Use a separate database for previews if you want to keep test scores out of production. Tables are created on first use. Existing local scores stay in the local file. Check that `GET /api/laps` returns a JSON array after deploying.
+
+Opening the desktop requests the standings. The server retries transient database errors twice and timestamps race requests before database access. No scheduled requests are needed. When storage is unavailable or Vercel lacks credentials, the API returns 503 and players can still drive unranked laps. Offline laps cannot be submitted later.
 
 ## Snake
 

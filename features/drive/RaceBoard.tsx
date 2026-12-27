@@ -35,8 +35,12 @@ export default function RaceBoard({
   const [scores, setScores] = useState<Score[]>([]);
   const [offline, setOffline] = useState(false);
   useEffect(() => {
+    if (panel && typeof panel === "object") return;
     const controller = new AbortController();
-    fetch("/api/laps", { signal: controller.signal, cache: "no-store" })
+    fetch("/api/laps", {
+      signal: AbortSignal.any([controller.signal, AbortSignal.timeout(8000)]),
+      cache: "no-store",
+    })
       .then(async (response) => {
         if (!response.ok) throw Error();
         const list = await response.json();
@@ -121,6 +125,7 @@ function Results({
     try {
       const response = await fetch("/api/laps", {
         method: "POST",
+        signal: AbortSignal.timeout(12000),
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           action: "claim",
