@@ -7,12 +7,26 @@ import {
   type RefObject,
 } from "react";
 import { carSound } from "./carSound";
-import { Megaphone } from "lucide-react";
+import { Flag, Megaphone, Trophy } from "lucide-react";
 import { nightAmount } from "./night";
 import { world } from "./world";
 import { advance, spawn, stops, autoDrive, tourDirection } from "./town";
 import { directions, type Destination } from "./drive";
 import styles from "./DesktopDrive.module.css";
+
+import RaceBoard, { type RacePanel } from "./RaceBoard";
+import raceStyles from "./RaceBoard.module.css";
+import {
+  encode,
+  formatTime,
+  nearStart,
+  startLap,
+  stepLap,
+  hz,
+  length,
+  maxTicks,
+  type Lap,
+} from "./race";
 
 type Props = {
   tour: boolean;
@@ -37,9 +51,17 @@ export default function DesktopDrive({
   onOpen,
 }: Props) {
   const [auto, setAuto] = useState(0);
+  const [panel, setPanel] = useState<RacePanel | null>(null);
+  const [atStart, setAtStart] = useState(false);
+  const [racing, setRacing] = useState(false);
+  const race = useRef<(Lap & { started: number }) | null>(null);
+  const timer = useRef<HTMLTimeElement>(null);
+  const progress = useRef<HTMLProgressElement>(null);
+  const status = useRef<HTMLSpanElement>(null);
+  const sign = useRef<HTMLButtonElement>(null);
   const audio = useRef<ReturnType<typeof carSound> | null>(null);
   useEffect(() => {
-    if (!driving) return;
+    if (!driving || panel) return;
     function stop() {
       audio.current?.stop();
       audio.current = null;
@@ -63,13 +85,27 @@ export default function DesktopDrive({
       window.removeEventListener("blur", stop);
       document.removeEventListener("visibilitychange", visibility);
     };
-  }, [driving, getAudio]);
+  }, [driving, getAudio, panel]);
   const activate = useEffectEvent((id: Destination) => onOpen(id));
   const hit = useRef<HTMLButtonElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
   const keys = useRef(new Set<string>());
   const car = useRef(spawn());
   const elapsed = useRef(0);
+  function play() {
+    keys.current.clear();
+    race.current = { ...startLap(car.current), started: performance.now() };
+    setPanel(null);
+    setAuto(0);
+    setRacing(true);
+    onDriving(true);
+  }
+  const startFromKey = useEffectEvent(play);
+  function cancel() {
+    race.current = null;
+    setRacing(false);
+    keys.current.clear();
+  }
   const [scene, setScene] = useState<ReturnType<typeof world>>();
   const [target, setTarget] = useState<Destination>();
   useEffect(() => {
@@ -82,7 +118,7 @@ export default function DesktopDrive({
       })
     )
       return;
-    const view = world(node, icons, hit.current!);
+    const view = world(node, icons, hit.current!, sign.current!);
     icons.classList.add("mapped");
     const frame = requestAnimationFrame(() => setScene(view));
     return () => {
@@ -93,6 +129,11 @@ export default function DesktopDrive({
   }, [shortcuts]);
   useEffect(() => {
     if (!scene) return;
+    if (!tour && racing) {
+      const id = requestAnimationFrame(cancel);
+      return () => cancelAnimationFrame(id);
+    }
+    if (panel) return;
     if (!tour) elapsed.current = 0;
     const held = keys.current,
       c = car.current;
@@ -105,13 +146,37 @@ export default function DesktopDrive({
       c.brake = c.drift = false;
     };
     const blur = () => {
-      clear();
+      if (race.current) held.clear();
+      else clear();
       setAuto(0);
     };
     const resetClock = () => {
       last = performance.now();
     };
     let blocked = 0;
+    let wasNear: boolean | undefined;
+    function raceTick(lap: Lap, seconds: number) {
+      const ticks = Math.min(maxTicks, Math.floor(seconds * hz));
+      const bits = encode(held);
+      while (lap.inputs.length < ticks && !lap.finished) {
+        stepLap(lap, c, bits);
+      }
+      const ms = Math.round((lap.inputs.length * 1000) / hz);
+      if (timer.current && timer.current.textContent !== formatTime(ms))
+        timer.current.textContent = formatTime(ms);
+      if (progress.current) progress.current.value = Math.max(0, lap.progress);
+      if (status.current)
+        status.current.textContent = lap.recovered
+          ? "Back on track"
+          : lap.progress < lap.bestProgress - 3
+            ? "Wrong way"
+            : "Lap 1/1";
+      if (lap.finished || lap.inputs.length >= maxTicks) {
+        clear();
+        cancel();
+        setPanel(lap.finished ? { ms, inputs: lap.inputs } : "timeout");
+      }
+    }
     const tick = (now: number) => {
       const seconds = Math.max(0, (now - last) / 1000);
       if (driving && !document.hidden && document.hasFocus())
@@ -119,7 +184,9 @@ export default function DesktopDrive({
       const dt = Math.min(0.1, seconds);
       last = now;
       if (driving) {
-        if (auto) {
+        if (race.current)
+          raceTick(race.current, (now - race.current.started) / 1000);
+        else if (auto) {
           const before = c.travel;
           autoDrive(c, auto, dt, scene.solids);
           blocked = Math.abs(c.travel - before) < dt * 0.4 ? blocked + dt : 0;
@@ -134,9 +201,15 @@ export default function DesktopDrive({
             held.has("arrowdown"),
         );
       }
-      const stop = driving
-        ? stops.find((s) => Math.hypot(s.x - c.x, s.z - c.z) < 8)?.id
-        : undefined;
+      const available = nearStart(c);
+      if (available !== wasNear) {
+        wasNear = available;
+        setAtStart(available);
+      }
+      const stop =
+        driving && !racing
+          ? stops.find((s) => Math.hypot(s.x - c.x, s.z - c.z) < 8)?.id
+          : undefined;
       if (stop !== near || !driving || dt === 0) {
         near = stop;
         setTarget(stop);
@@ -152,6 +225,7 @@ export default function DesktopDrive({
         dt,
         reduced || matchMedia("(prefers-reduced-motion: reduce)").matches,
         nightAmount(elapsed.current),
+        racing,
       );
       if (driving) frame = requestAnimationFrame(tick);
     };
@@ -169,6 +243,11 @@ export default function DesktopDrive({
       )
         return;
       const k = e.key.toLowerCase();
+      if (!racing && k === "p" && nearStart(c)) {
+        e.preventDefault();
+        startFromKey();
+        return;
+      }
       if (driving && k === "h") {
         e.preventDefault();
         audio.current?.honk();
@@ -193,7 +272,8 @@ export default function DesktopDrive({
     };
     const up = (e: KeyboardEvent) => held.delete(e.key.toLowerCase());
     if (!driving) {
-      clear();
+      if (race.current) held.clear();
+      else clear();
     }
     tick(last);
     window.addEventListener("focus", resetClock);
@@ -211,7 +291,18 @@ export default function DesktopDrive({
       window.removeEventListener("keydown", down);
       window.removeEventListener("keyup", up);
     };
-  }, [tour, scene, auto, driving, paused, reduced, onDriving, shortcuts]);
+  }, [
+    panel,
+    racing,
+    tour,
+    scene,
+    auto,
+    driving,
+    paused,
+    reduced,
+    onDriving,
+    shortcuts,
+  ]);
   function pad(key: string, label: string, icon: string) {
     return (
       <button
@@ -239,31 +330,82 @@ export default function DesktopDrive({
           onDriving(true);
         }}
       />
+      <RaceBoard
+        sign={sign}
+        panel={panel}
+        hidden={!scene || paused || racing}
+        onShow={() => {
+          keys.current.clear();
+          setPanel("standings");
+        }}
+        onClose={() => setPanel(null)}
+        onStart={play}
+      />
       <canvas ref={canvas} className={styles.world} aria-hidden />
       {scene &&
         !paused &&
         (driving ? (
           <div className={styles.hud}>
-            <div className={styles.controls}>
-              <span>WASD · Arrows &nbsp; / &nbsp; Space to drift</span>
-              <button
-                className={styles.auto}
-                aria-pressed={Boolean(auto)}
-                onClick={(e) => {
-                  keys.current.clear();
-                  setAuto(auto ? 0 : tourDirection(car.current));
-                  if (e.detail) e.currentTarget.blur();
-                }}
-              >
-                Auto Drive
-              </button>
-              {target && (
-                <button className={styles.open} onClick={() => onOpen(target)}>
-                  E — Open{" "}
-                  {target === "about"
-                    ? "About me"
-                    : target[0].toUpperCase() + target.slice(1)}
+            {racing ? (
+              <div className={raceStyles.timer}>
+                <Flag size={16} />
+                <span ref={status}>Lap 1/1</span>
+                <progress
+                  ref={progress}
+                  max={length}
+                  aria-label="Lap progress"
+                />
+                <time ref={timer}>0:00.00</time>
+              </div>
+            ) : (
+              atStart && (
+                <button
+                  className={raceStyles.play}
+                  aria-keyshortcuts="P"
+                  onClick={play}
+                >
+                  <Flag size={16} fill="currentColor" />P · Play race
                 </button>
+              )
+            )}
+            <div className={styles.controls}>
+              {racing ? (
+                <button onClick={cancel}>End race</button>
+              ) : (
+                <>
+                  <button
+                    aria-label="Leaderboard"
+                    onClick={() => {
+                      keys.current.clear();
+                      setPanel("standings");
+                    }}
+                  >
+                    <Trophy size={16} />
+                  </button>
+                  <span>WASD · Arrows &nbsp; / &nbsp; Space to drift</span>
+                  <button
+                    className={styles.auto}
+                    aria-pressed={Boolean(auto)}
+                    onClick={(e) => {
+                      keys.current.clear();
+                      setAuto(auto ? 0 : tourDirection(car.current));
+                      if (e.detail) e.currentTarget.blur();
+                    }}
+                  >
+                    Auto Drive
+                  </button>
+                  {target && (
+                    <button
+                      className={styles.open}
+                      onClick={() => onOpen(target)}
+                    >
+                      E — Open{" "}
+                      {target === "about"
+                        ? "About me"
+                        : target[0].toUpperCase() + target.slice(1)}
+                    </button>
+                  )}
+                </>
               )}
               {soundEnabled && (
                 <button

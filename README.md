@@ -14,7 +14,7 @@ pnpm dev
 Open http://localhost:3000. Before submitting changes, run the following checks.
 
 ```sh
-node --test features/hooks/usePortfolioNavigation.test.mjs features/snakeGame.test.mjs features/drive/drive.test.mjs
+node --test features/hooks/usePortfolioNavigation.test.mjs features/snakeGame.test.mjs features/drive/*.test.mjs
 pnpm lint
 pnpm build
 ```
@@ -53,6 +53,14 @@ Open the desktop with Enter or a swipe up. The intro also links directly to Proj
 - **Files** supports project folders, list view, breadcrumbs and left/right history navigation. On phones, use the bottom bar and More.
 - **Terminal** supports `help`, `about`, `skills`, `projects`, `contact` and `clear`. Commands display portfolio content locally.
 - **Appearance** saves theme, accent, wallpaper and reduced motion preferences on this device. Use the tray for quick settings.
+
+## Town circuit
+
+Open **Town circuit** in the central playground or press **P** near the checkered line by Home. Follow the gold arrows for one lap using keyboard or touch controls. Auto Drive is disabled while racing. The clock keeps running during off-track recovery. A five-minute limit bounds the replay size.
+
+Finishers can submit a public name. The Node.js route at `/api/laps` replays the inputs before saving a personal best and returning the top three names. Names are case-insensitive and are not authenticated accounts.
+
+Use Node.js 24 for the built-in `node:sqlite` module. The server creates `.race-data/laps.sqlite` on first use. Set `RACE_DATA_DIR` to a writable, persistent directory outside the public web root to keep scores across releases. Use one persistent server for a shared leaderboard. Ephemeral or read-only hosting cannot reliably retain the database.
 
 ## Snake
 

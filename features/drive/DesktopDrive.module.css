@@ -174,3 +174,14 @@
     transform: translateX(-50%);
   }
 }
+@media (max-width: 759px), (max-height: 620px) and (pointer: coarse) {
+  .start {
+    left: calc(50% - 74px);
+    height: 45px;
+  }
+}
+@media (max-width: 759px) and (max-height: 520px) {
+  .start {
+    bottom: 86px;
+  }
+}

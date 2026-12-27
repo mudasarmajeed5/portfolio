@@ -10,7 +10,7 @@ import {
 export const startIndex = 180;
 export const startLine = road[startIndex];
 export const length = road.length - 1;
-export const hz = 30;
+export const hz = 60;
 export const maxTicks = hz * 300;
 export type Score = { name: string; ms: number };
 export function formatTime(ms: number) {
@@ -42,6 +42,7 @@ export function startLap(c: Car) {
     inputs: "",
     finished: false,
     recovered: 0,
+    bestProgress: 0,
   };
 }
 export type Lap = ReturnType<typeof startLap>;
@@ -71,6 +72,7 @@ export function stepLap(lap: Lap, c: Car, bits: number) {
   } else {
     const delta = lap.index - index;
     lap.progress += delta - length * Math.round(delta / length);
+    lap.bestProgress = Math.max(lap.bestProgress, lap.progress);
     lap.index = index;
     lap.recovered = Math.max(0, lap.recovered - 1);
     lap.finished =

@@ -1,0 +1,226 @@
+import { useEffect, useRef, useState, type RefObject } from "react";
+import { Flag, Trophy, X } from "lucide-react";
+import { formatTime, type Score } from "./race";
+import styles from "./RaceBoard.module.css";
+
+export type RacePanel =
+  "standings" | "timeout" | { ms: number; inputs: string };
+type Props = {
+  sign: RefObject<HTMLButtonElement | null>;
+  panel: RacePanel | null;
+  hidden: boolean;
+  onShow: () => void;
+  onClose: () => void;
+  onStart: () => void;
+};
+
+function podium(scores: Score[]) {
+  return scores.map(({ name, ms }, i) => (
+    <span className={styles.row} key={name}>
+      <b>{i + 1}</b>
+      <span>{name}</span>
+      <time>{formatTime(ms)}</time>
+    </span>
+  ));
+}
+export default function RaceBoard({
+  sign,
+  panel,
+  hidden,
+  onShow,
+  onClose,
+  onStart,
+}: Props) {
+  const [scores, setScores] = useState<Score[]>([]);
+  const [offline, setOffline] = useState(false);
+  useEffect(() => {
+    const controller = new AbortController();
+    fetch("/api/laps", { signal: controller.signal, cache: "no-store" })
+      .then(async (response) => {
+        if (!response.ok) throw Error();
+        const list = await response.json();
+        if (!controller.signal.aborted) {
+          setScores(list);
+          setOffline(false);
+        }
+      })
+      .catch(() => {
+        if (!controller.signal.aborted) setOffline(true);
+      });
+    return () => controller.abort();
+  }, [panel]);
+  return (
+    <>
+      <button
+        ref={sign}
+        className={styles.sign}
+        hidden={hidden}
+        onClick={onShow}
+        aria-label="Race pavilion leaderboard"
+      >
+        <strong>
+          <Flag size={14} fill="currentColor" />
+          Town circuit
+        </strong>
+        <span className={styles.smallBoard}>
+          {scores.length ? podium(scores) : "View leaderboard"}
+        </span>
+      </button>
+      {panel && (
+        <Results
+          panel={panel}
+          scores={scores}
+          offline={offline}
+          onSaved={(list) => {
+            setScores(list);
+            setOffline(false);
+          }}
+          onClose={onClose}
+          onStart={onStart}
+        />
+      )}
+    </>
+  );
+}
+
+function Results({
+  panel,
+  scores,
+  offline,
+  onSaved,
+  onStart,
+  onClose,
+}: {
+  panel: RacePanel;
+  scores: Score[];
+  offline: boolean;
+  onSaved: (list: Score[]) => void;
+  onStart: () => void;
+  onClose: () => void;
+}) {
+  const dialog = useRef<HTMLDialogElement>(null);
+  const [saving, setSaving] = useState(false);
+  const [saved, setSaved] = useState(false);
+  const [error, setError] = useState("");
+  const result = typeof panel === "object" ? panel : null;
+  useEffect(() => {
+    const el = dialog.current!;
+    el.showModal();
+    return () => el.close();
+  }, []);
+  async function submit(form: HTMLFormElement) {
+    if (!result || saving) return;
+    const name = new FormData(form).get("name");
+    setSaving(true);
+    setError("");
+    try {
+      const response = await fetch("/api/laps", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ name, inputs: result.inputs }),
+      });
+      const data = await response.json();
+      if (!response.ok) {
+        setError(data.error || "Could not save your time.");
+        return;
+      }
+      onSaved(data);
+      setSaved(true);
+    } catch {
+      setError("Could not reach the leaderboard. Try again.");
+    } finally {
+      setSaving(false);
+    }
+  }
+  return (
+    <dialog
+      ref={dialog}
+      className={styles.dialog}
+      aria-labelledby="race-title"
+      onCancel={onClose}
+      onKeyDown={(e) => {
+        e.stopPropagation();
+        if (
+          !result &&
+          !e.repeat &&
+          !e.ctrlKey &&
+          !e.metaKey &&
+          !e.altKey &&
+          e.key.toLowerCase() === "p"
+        ) {
+          e.preventDefault();
+          onStart();
+        }
+      }}
+    >
+      <button
+        className={styles.close}
+        aria-label="Close leaderboard"
+        onClick={onClose}
+      >
+        <X size={18} />
+      </button>
+      <div className={styles.banner} />
+      <h2 id="race-title">
+        {result
+          ? "Lap complete!"
+          : panel === "timeout"
+            ? "Time’s up"
+            : "Town circuit"}
+      </h2>
+      {result ? (
+        <>
+          <time className={styles.result}>{formatTime(result.ms)}</time>
+          {saved ? (
+            <p role="status">Lap saved. Only your fastest time counts.</p>
+          ) : (
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                void submit(e.currentTarget);
+              }}
+            >
+              <label htmlFor="racer">Public racing name</label>
+              <div>
+                <input
+                  id="racer"
+                  name="name"
+                  placeholder="Your name"
+                  required
+                  maxLength={20}
+                  autoComplete="off"
+                />
+                <button className={styles.primary} disabled={saving}>
+                  {saving ? "Saving…" : "Save time"}
+                </button>
+              </div>
+              {error && <p role="alert">{error}</p>}
+            </form>
+          )}
+        </>
+      ) : (
+        <p>
+          Follow the gold arrows around one full lap. Cross the checkered line
+          within five minutes. Press P or tap Play race to start the timer.
+        </p>
+      )}
+      <h3>
+        <Trophy size={17} /> Top three
+      </h3>
+      {offline ? (
+        <p>Leaderboard unavailable. You can still race.</p>
+      ) : scores.length ? (
+        podium(scores)
+      ) : (
+        <p>No times yet. Set the first record!</p>
+      )}
+      <button
+        className={result ? styles.secondary : styles.primary}
+        disabled={saving}
+        onClick={onStart}
+      >
+        {result || panel === "timeout" ? "Race again" : "Play race"}
+      </button>
+    </dialog>
+  );
+}

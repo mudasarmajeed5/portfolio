@@ -1,3 +1,4 @@
+import { paintStart, pavilion } from "./circuit";
 import { streetLights } from "./night";
 import * as T from "three";
 import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
@@ -94,6 +95,7 @@ export function scenery(scene: T.Scene, focus: T.Vector3) {
     g.fillStyle = rand() < 0.5 ? "#ffffff20" : "#14202318";
     g.fillRect(rand() * 136 - 68, rand() * 90 - 45, 0.09, 0.1);
   }
+  paintStart(g);
   const solids: Solid[] = [];
   const block = (x: number, z: number, w: number, h: number) =>
     solids.push({ x, z, w, h });
@@ -277,7 +279,50 @@ export function scenery(scene: T.Scene, focus: T.Vector3) {
       put(0, y, -3, r, h, r, color, 3);
     put(0, 3.2, -3, 0.5, 1.7, 0.5, "#b0eceb", 3);
   }
-  for (const x of [-5, 5, 12]) {
+  // Trackside pavilion, striped awning, flag and play area
+  const { x: pit, z: stand } = pavilion;
+  shade(pit, stand, 6);
+  block(pit, stand, 7, 4);
+  put(pit, 0, stand, 7, 3, 4, cream, 4);
+  put(pit, 1, stand + 0.12, 7.1, 1.55, 4.1, glass);
+  put(pit, 3, stand, 8, 0.45, 5, iron);
+  for (let i = -3; i <= 3; i++)
+    put(
+      pit + i,
+      2.65,
+      stand + 2.35,
+      1,
+      0.26,
+      1.55,
+      i % 2 ? red : cream,
+      0,
+      0,
+      0.24,
+    );
+  put(pit - 3, 3, stand, 0.14, 3, 0.14, iron);
+  for (let i = 0; i < 5; i++)
+    for (let j = 0; j < 3; j++)
+      put(
+        pit - 2.75 + i * 0.5,
+        4.5 + j * 0.5,
+        stand,
+        0.5,
+        0.5,
+        0.1,
+        (i + j) % 2 ? cream : iron,
+      );
+  oval(22, -2, 4.8, 3.8, "#dfbc82");
+  for (const x of [20, 24])
+    for (const sign of [-1, 1])
+      put(x, 0, -2 + sign * 0.7, 0.23, 3.5, 0.23, red, 0, 0, -sign * 0.4);
+  put(22, 3.32, -2, 4.6, 0.28, 0.3, red);
+  for (const x of [21, 23]) {
+    for (const side of [-0.48, 0.48])
+      put(x + side, 0.78, -2, 0.07, 2.55, 0.07, iron);
+    put(x, 0.65, -2, 1.2, 0.18, 0.75, wood);
+  }
+  block(22, -2, 4, 2);
+  for (const x of [-5, 5]) {
     put(x, 0.6, -3, 1, 0.25, 3, wood);
     put(x, 0.65, -3, 0.2, 1.1, 3, wood);
     for (const z of [-4, -2]) put(x, 0, z, 0.5, 0.6, 0.2, iron);
@@ -350,6 +395,7 @@ export function scenery(scene: T.Scene, focus: T.Vector3) {
     const x = rand() * 154 - 77,
       z = rand() * 108 - 54;
     if (
+      (x > 7 && x < 28 && z > -7 && z < 4) ||
       closest(x, z).d < 6.6 ||
       pond(x, z) < 1.3 ||
       bay(x, z) ||

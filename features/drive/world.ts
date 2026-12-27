@@ -1,3 +1,4 @@
+import { circuit, pavilion } from "./circuit";
 import { lighting } from "./night";
 import * as T from "three";
 import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
@@ -7,6 +8,7 @@ export function world(
   canvas: HTMLCanvasElement,
   icons: HTMLElement,
   hit: HTMLButtonElement,
+  sign: HTMLButtonElement,
 ) {
   const small = innerWidth < 760 || navigator.hardwareConcurrency < 6;
   const renderer = new T.WebGLRenderer({ canvas, antialias: !small });
@@ -35,6 +37,7 @@ export function world(
   scene.add(sun);
   const focus = new T.Vector3(),
     { solids, street } = scenery(scene, focus);
+  const track = circuit(scene);
   const vehicle = new T.Group(),
     body = new T.Group();
   vehicle.add(body);
@@ -141,7 +144,9 @@ export function world(
     dt: number,
     reduced: boolean,
     night: number,
+    racing: boolean,
   ) {
+    track.visible = racing;
     illuminate(night);
     paint.emissiveIntensity = night * 0.29;
     const w = innerWidth,
@@ -227,6 +232,14 @@ export function world(
       hit.style.left = w / 2 + (c.x - cx) * scale + "px";
       hit.style.top = h / 2 + ((c.z - cz) * 0.8 - 0.5) * scale + "px";
     }
+    const sx = w / 2 + (pavilion.x - cx) * scale,
+      sy = h / 2 + ((pavilion.z - cz) * 0.8 - 2) * scale;
+    sign.style.left = (driving ? sx : Math.max(sx, w / 2 + 130)) + "px";
+    sign.style.top = sy + "px";
+    sign.style.visibility =
+      racing || sx < 85 || sx > w - 85 || sy < 155 || sy > h - 90
+        ? "hidden"
+        : "";
     buttons.forEach((button, i) => {
       const s = stops[i],
         x = w / 2 + (s.x - (i < 3 ? 11 : 0) - cx) * scale,
@@ -238,7 +251,7 @@ export function world(
           y,
         ) + "px";
       button.style.visibility =
-        driving && (x < 45 || x > w - 45 || y < 15 || y > h - 96)
+        racing || (driving && (x < 45 || x > w - 45 || y < 15 || y > h - 96))
           ? "hidden"
           : "";
     });

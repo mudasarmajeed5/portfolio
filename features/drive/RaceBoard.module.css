@@ -1,0 +1,232 @@
+.sign,
+.dialog {
+  color: #f5f7f3;
+  background: #142629f5;
+  border: 1px solid #ffffff40;
+  box-shadow: 0 6px 18px #12232240;
+}
+.sign {
+  position: absolute;
+  z-index: 2;
+  transform: translate(-50%, -100%);
+  border-radius: 12px;
+  padding: 6px 9px;
+  font-size: 11px;
+  white-space: nowrap;
+}
+.sign:hover {
+  outline: 2px solid #ffd159;
+}
+.sign strong,
+.dialog h3 {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  color: #ffd159;
+  font-size: 13px;
+}
+.sign strong {
+  justify-content: center;
+}
+.smallBoard {
+  display: block;
+  margin-top: 3px;
+}
+.row {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  text-align: left;
+}
+.row span {
+  flex: 1;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  overflow: hidden;
+}
+.sign .row {
+  width: 146px;
+  font-size: 11px;
+}
+.row b {
+  color: #ffcf54;
+}
+.row time,
+.result {
+  font-family: var(--font-geist-mono), monospace;
+}
+.dialog {
+  position: fixed;
+  margin: auto;
+  width: min(360px, 94vw);
+  max-height: 92dvh;
+  overflow: auto;
+  border-radius: 22px;
+  padding: 24px;
+  font-size: 14px;
+  line-height: 1.5;
+}
+.dialog::backdrop {
+  background: #08172190;
+  backdrop-filter: blur(4px);
+}
+.banner {
+  width: 64px;
+  height: 16px;
+  background: repeating-conic-gradient(#ffcf54 0 25%, transparent 0 50%) 0/16px
+    16px;
+}
+.dialog .close {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+}
+.dialog h2 {
+  font-size: 25px;
+  font-weight: 700;
+  margin: 14px 0 6px;
+}
+.dialog p {
+  color: #ccd9d8;
+  font-size: 14px;
+}
+.dialog h3 {
+  margin: 20px 0 8px;
+  font-size: 16px;
+}
+.dialog .row {
+  padding: 7px 0;
+  border-bottom: 1px solid #ffffff20;
+  gap: 12px;
+}
+.dialog form {
+  margin-top: 14px;
+}
+.dialog form div {
+  display: flex;
+  gap: 8px;
+  margin: 6px 0;
+}
+.dialog input {
+  min-width: 0;
+  flex: 1;
+  background: #ffffff16;
+  border: 1px solid #ffffff44;
+  padding: 9px;
+  border-radius: 10px;
+  font-size: 16px;
+  color: white;
+}
+.primary,
+.secondary {
+  padding: 11px 14px;
+  border-radius: 12px;
+  font-weight: 650;
+  background: #ffcf54;
+  color: #1e241b;
+}
+.secondary {
+  background: #ffffff1a;
+  color: white;
+}
+.dialog > button:last-child {
+  width: 100%;
+  margin-top: 18px;
+}
+.result {
+  font-size: 30px;
+  color: #ffcf54;
+}
+.play,
+.timer {
+  position: absolute;
+  top: 54px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 6;
+  border-radius: 24px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 16px;
+  font-size: 14px;
+  font-weight: 650;
+  white-space: nowrap;
+  box-shadow: 0 3px 12px #142a3240;
+}
+.play {
+  background: #ffcf54;
+  color: #202718;
+}
+.timer {
+  background: #142629f5;
+  color: #ffcf54;
+  font-variant-numeric: tabular-nums;
+}
+.timer time {
+  font:
+    600 18px var(--font-geist-mono),
+    monospace;
+}
+.timer progress {
+  width: 80px;
+  accent-color: #ffcf54;
+}
+@media (max-width: 1000px), (max-height: 635px) {
+  .smallBoard {
+    display: none;
+  }
+}
+@media (pointer: coarse), (max-width: 900px) {
+  .play,
+  .timer {
+    top: auto;
+    bottom: max(98px, calc(env(safe-area-inset-bottom) + 74px));
+  }
+}
+@media (max-width: 759px), (max-height: 620px) and (pointer: coarse) {
+  :global(.desktop-session:not(.driving)) .sign {
+    visibility: visible !important;
+    left: calc(50% + 62px) !important;
+    top: auto !important;
+    bottom: 108px;
+    height: 45px;
+    transform: translateX(-50%);
+    padding: 10px 14px;
+  }
+  :global(.driving) .sign {
+    display: none;
+  }
+}
+@media (max-height: 520px) and (pointer: coarse),
+  (max-width: 759px) and (max-height: 520px) {
+  :global(.desktop-session:not(.driving)) .sign {
+    left: calc(50% + 62px) !important;
+    bottom: 86px;
+  }
+  .play,
+  .timer {
+    bottom: 18px;
+  }
+}
+
+@media (min-width: 901px) and (pointer: fine) {
+  .play {
+    left: auto;
+    right: 24px;
+    transform: none;
+  }
+}
+@media (max-width: 380px) {
+  .timer {
+    gap: 6px;
+    font-size: 12px;
+  }
+  .timer progress {
+    width: 52px;
+  }
+}
