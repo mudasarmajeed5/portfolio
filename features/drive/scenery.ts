@@ -1,3 +1,4 @@
+import { sceneryBatches } from "./sceneryBatches";
 import { paintStart, pavilion } from "./circuit";
 import { streetLights, type TownLights } from "./night";
 import * as T from "three";
@@ -21,7 +22,7 @@ export function elevation(x: number, z: number) {
     (1.8 + Math.sin(x * 0.24) * Math.cos(z * 0.18))
   );
 }
-export function scenery(scene: T.Scene, focus: T.Vector3) {
+export function scenery(scene: T.Scene, focus: T.Vector3, light: boolean) {
   let seed = 427;
   const rand = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
   const canvas = document.createElement("canvas");
@@ -92,8 +93,13 @@ export function scenery(scene: T.Scene, focus: T.Vector3) {
   stripe(0.16, "#ffe4a3");
   g.setLineDash([]);
   for (let i = 0; i < 140000; i++) {
-    g.fillStyle = rand() < 0.5 ? "#ffffff20" : "#14202318";
-    g.fillRect(rand() * 136 - 68, rand() * 90 - 45, 0.09, 0.1);
+    // Consume the same seeded values on every device so collisions stay aligned.
+    const tint = rand() < 0.5 ? "#ffffff20" : "#14202318";
+    const x = rand() * 136 - 68,
+      z = rand() * 90 - 45;
+    if (light && i % 6) continue;
+    g.fillStyle = tint;
+    g.fillRect(x, z, 0.09, 0.1);
   }
   paintStart(g);
   const solids: Solid[] = [];
@@ -102,8 +108,8 @@ export function scenery(scene: T.Scene, focus: T.Vector3) {
   const shapes = [
     new T.BoxGeometry(),
     new T.IcosahedronGeometry(0.5, 0),
-    new T.ConeGeometry(0.5, 1, 8),
-    new T.CylinderGeometry(0.5, 0.5, 1, 16),
+    new T.ConeGeometry(0.5, 1, light ? 5 : 8),
+    new T.CylinderGeometry(0.5, 0.5, 1, light ? 8 : 16),
     new RoundedBoxGeometry(1, 1, 1, 1, 0.08),
   ];
   const batches = shapes.map(
@@ -427,7 +433,7 @@ export function scenery(scene: T.Scene, focus: T.Vector3) {
     put(26 + i, 0, 14, 0.18, 0.9, 0.18, iron);
     put(26 + i, 0.6, 14, 1, 0.3, 0.16, "#bbc3c5");
   }
-  for (let i = 0; i < 2300; i++) {
+  for (let i = 0; i < (light ? 820 : 2300); i++) {
     const x = rand() * 154 - 77,
       z = rand() * 108 - 54;
     if (
@@ -461,17 +467,25 @@ export function scenery(scene: T.Scene, focus: T.Vector3) {
   }
   const map = new T.CanvasTexture(canvas);
   map.colorSpace = T.SRGBColorSpace;
-  map.anisotropy = 4;
-  const terrain = new T.PlaneGeometry(2048 / 12, 2048 / 12, 128, 128);
+  map.anisotropy = light ? 1 : 4;
+  const segments = light ? 40 : 80;
+  const terrain = new T.PlaneGeometry(2048 / 12, 2048 / 12, segments, segments);
   const vertices = terrain.attributes.position;
   for (let i = 0; i < vertices.count; i++)
     vertices.setZ(i, elevation(vertices.getX(i), -vertices.getY(i)));
   terrain.computeVertexNormals();
-  const ground = new T.Mesh(terrain, new T.MeshStandardMaterial({ map }));
+  const ground = new T.Mesh(
+    terrain,
+    light
+      ? new T.MeshLambertMaterial({ map })
+      : new T.MeshStandardMaterial({ map }),
+  );
   ground.rotation.x = -Math.PI / 2;
   ground.receiveShadow = true;
   scene.add(ground);
-  const material = new T.MeshStandardMaterial({ roughness: 0.84 });
+  const material = light
+    ? new T.MeshLambertMaterial()
+    : new T.MeshStandardMaterial({ roughness: 0.84 });
   material.onBeforeCompile = (shader) => {
     shader.uniforms.car = { value: focus };
     shader.fragmentShader =
@@ -482,16 +496,8 @@ export function scenery(scene: T.Scene, focus: T.Vector3) {
 #include <opaque_fragment>`,
       );
   };
-  batches.forEach((items, k) => {
-    const group = new T.InstancedMesh(shapes[k], material, items.length);
-    items.forEach(({ matrix, color }, i) => {
-      group.setMatrixAt(i, matrix);
-      group.setColorAt(i, new T.Color(color));
-    });
-    group.castShadow = group.receiveShadow = true;
-    scene.add(group);
-  });
   return {
+    showScenery: sceneryBatches(scene, shapes, material, batches),
     solids,
     street: streetLights(scene, lamps, ground.material, accents),
   };

@@ -1,3 +1,8 @@
+import {
+  pixelRatio,
+  adaptiveScale,
+  type renderingProfile,
+} from "./renderQuality";
 import { circuit, pavilion } from "./circuit";
 import { lighting } from "./night";
 import * as T from "three";
@@ -9,11 +14,12 @@ export function world(
   icons: HTMLElement,
   hit: HTMLButtonElement,
   sign: HTMLButtonElement,
+  profile: ReturnType<typeof renderingProfile>,
 ) {
-  const small = innerWidth < 760 || navigator.hardwareConcurrency < 6;
-  const renderer = new T.WebGLRenderer({ canvas, antialias: !small });
-  renderer.setPixelRatio(Math.min(devicePixelRatio, small ? 1.25 : 1.6));
-  renderer.shadowMap.enabled = true;
+  const { light, antialias } = profile;
+  const quality = adaptiveScale();
+  const renderer = new T.WebGLRenderer({ canvas, antialias });
+  renderer.shadowMap.enabled = !light;
   renderer.shadowMap.type = T.PCFShadowMap;
   const scene = new T.Scene(),
     camera = new T.OrthographicCamera(-1, 1, 1, -1, 0.1, 500);
@@ -21,7 +27,7 @@ export function world(
   const sun = new T.DirectionalLight(0xffedd0, 2.15);
   sun.position.set(-45, 75, 38);
   sun.castShadow = true;
-  sun.shadow.mapSize.setScalar(small ? 1024 : 2048);
+  sun.shadow.mapSize.setScalar(antialias ? 2048 : 1024);
   Object.assign(sun.shadow.camera, {
     left: -78,
     right: 78,
@@ -36,14 +42,14 @@ export function world(
   sun.shadow.needsUpdate = true;
   scene.add(sun);
   const focus = new T.Vector3(),
-    { solids, street } = scenery(scene, focus);
+    { solids, street, showScenery } = scenery(scene, focus, light);
   const track = circuit(scene);
   const vehicle = new T.Group(),
     body = new T.Group();
   vehicle.add(body);
   scene.add(vehicle);
   const illuminate = lighting(scene, sun, vehicle, street);
-  const box = new RoundedBoxGeometry(1, 1, 1, 2, 0.16);
+  const box = new RoundedBoxGeometry(1, 1, 1, light ? 1 : 2, 0.16);
   const gold = "#ffb319",
     dark = "#192735";
   const paint = new T.MeshStandardMaterial({
@@ -118,9 +124,10 @@ export function world(
   shadow.scale.set(1.35, 2.28, 1);
   shadow.position.y = 0.04;
   vehicle.add(shadow);
-  const traces = Array.from({ length: 54 }, () => {
+  const traceShape = new T.BoxGeometry();
+  const traces = Array.from({ length: light ? 16 : 54 }, () => {
     const p = new T.Mesh(
-      box,
+      traceShape,
       new T.MeshBasicMaterial({ transparent: true, depthWrite: false }),
     );
     scene.add(p);
@@ -138,6 +145,8 @@ export function world(
   const buttons = Array.from(
     icons.querySelectorAll<HTMLElement>("[data-stop]"),
   );
+  let idle = 0,
+    lastNight = -1;
   function draw(
     c: Car,
     driving: boolean,
@@ -146,16 +155,38 @@ export function world(
     night: number,
     racing: boolean,
   ) {
+    const parked =
+      driving &&
+      !racing &&
+      !c.v &&
+      Math.abs(c.side) < 0.001 &&
+      Math.abs(c.turn) < 0.001 &&
+      !c.brake;
+    // Physics and input still run every tick. Let the camera and traces settle
+    // before skipping identical parked frames.
+    idle =
+      parked &&
+      dt > 0 &&
+      night === lastNight &&
+      width === innerWidth &&
+      height === innerHeight
+        ? idle + dt
+        : 0;
+    lastNight = night;
+    if (idle > 2) return;
     track.visible = racing;
     illuminate(night);
     paint.emissiveIntensity = night * 0.29;
     const w = innerWidth,
       h = innerHeight;
-    if (width !== w || height !== h) {
+    const ratio =
+      pixelRatio(profile, w, h, devicePixelRatio) *
+      (driving ? quality(parked ? 0 : dt) : 1);
+    if (width !== w || height !== h || ratio !== renderer.getPixelRatio()) {
+      if (width !== w || height !== h) scale = 0;
       width = w;
       height = h;
-      renderer.setSize(w, h, false);
-      scale = 0;
+      renderer.setDrawingBufferSize(w, h, ratio);
     }
     const zoom = driving
       ? Math.min(w / 34, h / 32, 26) / (1 + Math.abs(c.v) * 0.009)
@@ -208,7 +239,7 @@ export function world(
         if (p.scale.y > 0.05) p.position.y += dt * 0.55;
       }
     tick -= dt;
-    if (driving && !reduced && tick <= 0) {
+    if (driving && !parked && !reduced && tick <= 0) {
       tick = c.drift ? 0.025 : 0.12;
       for (const side of c.drift ? [-1, 1] : [1]) {
         const p = traces[index++ % traces.length],
@@ -227,19 +258,26 @@ export function world(
         else p.scale.setScalar(dust ? 0.6 : 0.31);
       }
     }
+    // Populate the static shadow map with all objects on its first render.
+    if (!driving || (sun.shadow.needsUpdate && !light))
+      showScenery(0, 0, 100, 100);
+    else showScenery(cx, cz, w / (2 * scale), h / (1.6 * scale));
     renderer.render(scene, camera);
     if (!driving) {
       hit.style.left = w / 2 + (c.x - cx) * scale + "px";
       hit.style.top = h / 2 + ((c.z - cz) * 0.8 - 0.5) * scale + "px";
+    }
+    if (racing) {
+      sign.style.visibility = "hidden";
+      for (const button of buttons) button.style.visibility = "hidden";
+      return;
     }
     const sx = w / 2 + (pavilion.x - cx) * scale,
       sy = h / 2 + ((pavilion.z - cz) * 0.8 - 2) * scale;
     sign.style.left = (driving ? sx : Math.max(sx, w / 2 + 130)) + "px";
     sign.style.top = sy + "px";
     sign.style.visibility =
-      racing || sx < 85 || sx > w - 85 || sy < 155 || sy > h - 90
-        ? "hidden"
-        : "";
+      sx < 85 || sx > w - 85 || sy < 155 || sy > h - 90 ? "hidden" : "";
     buttons.forEach((button, i) => {
       const s = stops[i],
         x = w / 2 + (s.x - (i < 3 ? 11 : 0) - cx) * scale,
@@ -251,7 +289,7 @@ export function world(
           y,
         ) + "px";
       button.style.visibility =
-        racing || (driving && (x < 45 || x > w - 45 || y < 15 || y > h - 96))
+        driving && (x < 45 || x > w - 45 || y < 15 || y > h - 96)
           ? "hidden"
           : "";
     });

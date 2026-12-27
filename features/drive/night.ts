@@ -17,7 +17,7 @@ export type TownLights = {
 export function streetLights(
   scene: T.Scene,
   lamps: T.Vector3[],
-  ground: T.MeshStandardMaterial,
+  ground: T.MeshStandardMaterial | T.MeshLambertMaterial,
   { windows, porches, trees }: TownLights,
 ) {
   const canvas = document.createElement("canvas");

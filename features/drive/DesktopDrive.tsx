@@ -9,6 +9,7 @@ import {
 import { carSound } from "./carSound";
 import { Flag, Megaphone, Moon, Sun, Trophy } from "lucide-react";
 import { nightAmount } from "./night";
+import { renderingProfile } from "./renderQuality";
 import { world } from "./world";
 import { advance, spawn, stops, autoDrive, tourDirection } from "./town";
 import { directions, type Destination } from "./drive";
@@ -132,14 +133,19 @@ export default function DesktopDrive({
   useEffect(() => {
     const node = canvas.current!,
       icons = shortcuts.current!;
+    const profile = renderingProfile(
+      navigator.hardwareConcurrency || 4,
+      (navigator as Navigator & { deviceMemory?: number }).deviceMemory,
+      innerWidth < 760 || matchMedia("(pointer: coarse)").matches,
+    );
     if (
       !node.getContext("webgl2", {
         alpha: false,
-        antialias: innerWidth >= 760 && navigator.hardwareConcurrency >= 6,
+        antialias: profile.antialias,
       })
     )
       return;
-    const view = world(node, icons, hit.current!, sign.current!);
+    const view = world(node, icons, hit.current!, sign.current!, profile);
     icons.classList.add("mapped");
     const frame = requestAnimationFrame(() => setScene(view));
     return () => {
@@ -185,13 +191,18 @@ export default function DesktopDrive({
       const ms = Math.round((lap.inputs.length * 1000) / hz);
       if (timer.current && timer.current.textContent !== formatTime(ms))
         timer.current.textContent = formatTime(ms);
-      if (progress.current) progress.current.value = Math.max(0, lap.progress);
-      if (status.current)
-        status.current.textContent = lap.recovered
-          ? "Back on track"
-          : lap.progress < lap.bestProgress - 3
-            ? "Wrong way"
-            : `Lap ${lap.completed + 1}/${lapCount}`;
+      if (
+        progress.current &&
+        progress.current.value !== Math.max(0, lap.progress)
+      )
+        progress.current.value = Math.max(0, lap.progress);
+      const message = lap.recovered
+        ? "Back on track"
+        : lap.progress < lap.bestProgress - 3
+          ? "Wrong way"
+          : `Lap ${lap.completed + 1}/${lapCount}`;
+      if (status.current && status.current.textContent !== message)
+        status.current.textContent = message;
       if (lap.finished || lap.inputs.length >= maxTicks) {
         clear();
         cancel();
@@ -205,6 +216,7 @@ export default function DesktopDrive({
         );
       }
     }
+    const motion = matchMedia("(prefers-reduced-motion: reduce)");
     const tick = (now: number) => {
       const seconds = Math.max(0, (now - last) / 1000);
       if (driving && !document.hidden && document.hasFocus())
@@ -253,7 +265,7 @@ export default function DesktopDrive({
         c,
         driving,
         dt,
-        reduced || matchMedia("(prefers-reduced-motion: reduce)").matches,
+        reduced || motion.matches,
         nightAmount(elapsed.current, override),
         racing,
       );
