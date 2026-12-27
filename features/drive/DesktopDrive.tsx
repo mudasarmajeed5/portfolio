@@ -14,6 +14,7 @@ import { advance, spawn, stops, autoDrive, tourDirection } from "./town";
 import { directions, type Destination } from "./drive";
 import styles from "./DesktopDrive.module.css";
 
+import { registerStart, registerFinish } from "./raceSession";
 import RaceBoard, { type RacePanel } from "./RaceBoard";
 import raceStyles from "./RaceBoard.module.css";
 import {
@@ -54,6 +55,7 @@ export default function DesktopDrive({
   const [panel, setPanel] = useState<RacePanel | null>(null);
   const [atStart, setAtStart] = useState(false);
   const [racing, setRacing] = useState(false);
+  const attempt = useRef<Promise<string | null>>(Promise.resolve(null));
   const race = useRef<(Lap & { started: number }) | null>(null);
   const timer = useRef<HTMLTimeElement>(null);
   const progress = useRef<HTMLProgressElement>(null);
@@ -94,6 +96,7 @@ export default function DesktopDrive({
   const elapsed = useRef(0);
   function play() {
     keys.current.clear();
+    attempt.current = registerStart();
     race.current = { ...startLap(car.current), started: performance.now() };
     setPanel(null);
     setAuto(0);
@@ -174,7 +177,14 @@ export default function DesktopDrive({
       if (lap.finished || lap.inputs.length >= maxTicks) {
         clear();
         cancel();
-        setPanel(lap.finished ? { ms, inputs: lap.inputs } : "timeout");
+        setPanel(
+          lap.finished
+            ? {
+                ms,
+                verification: registerFinish(attempt.current, lap.inputs, ms),
+              }
+            : "timeout",
+        );
       }
     }
     const tick = (now: number) => {

@@ -1,10 +1,11 @@
+import type { Verification } from "./raceSession";
 import { useEffect, useRef, useState, type RefObject } from "react";
 import { Flag, Trophy, X } from "lucide-react";
 import { formatTime, type Score } from "./race";
 import styles from "./RaceBoard.module.css";
 
 export type RacePanel =
-  "standings" | "timeout" | { ms: number; inputs: string };
+  "standings" | "timeout" | { ms: number; verification: Promise<Verification> };
 type Props = {
   sign: RefObject<HTMLButtonElement | null>;
   panel: RacePanel | null;
@@ -98,18 +99,22 @@ function Results({
   onStart: () => void;
   onClose: () => void;
 }) {
+  const [verified, setVerified] = useState<Verification | null>(null);
   const dialog = useRef<HTMLDialogElement>(null);
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
   const [error, setError] = useState("");
   const result = typeof panel === "object" ? panel : null;
   useEffect(() => {
+    void result?.verification.then(setVerified);
+  }, [result]);
+  useEffect(() => {
     const el = dialog.current!;
     el.showModal();
     return () => el.close();
   }, []);
   async function submit(form: HTMLFormElement) {
-    if (!result || saving) return;
+    if (!verified || !("ticket" in verified) || saving) return;
     const name = new FormData(form).get("name");
     setSaving(true);
     setError("");
@@ -117,7 +122,11 @@ function Results({
       const response = await fetch("/api/laps", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ name, inputs: result.inputs }),
+        body: JSON.stringify({
+          action: "claim",
+          name,
+          ticket: verified.ticket,
+        }),
       });
       const data = await response.json();
       if (!response.ok) {
@@ -171,7 +180,11 @@ function Results({
       {result ? (
         <>
           <time className={styles.result}>{formatTime(result.ms)}</time>
-          {saved ? (
+          {!verified ? (
+            <p role="status">Checking your lap…</p>
+          ) : "error" in verified ? (
+            <p role="alert">{verified.error}</p>
+          ) : saved ? (
             <p role="status">Lap saved. Only your fastest time counts.</p>
           ) : (
             <form

@@ -1,17 +1,16 @@
 import { leaderboard } from "@/lib/laps";
-import { verifyLap, maxTicks } from "@/features/drive/race";
+import { maxTicks } from "@/features/drive/race";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-function scores(entry?: { name: string; ms: number }) {
+function withBoard(
+  action: (board: ReturnType<typeof leaderboard>) => Response,
+) {
   try {
     const board = leaderboard();
     try {
-      if (entry) board.save(entry.name, entry.ms);
-      return Response.json(board.top(), {
-        headers: { "Cache-Control": "no-store" },
-      });
+      return action(board);
     } finally {
       board.close();
     }
@@ -25,7 +24,9 @@ function scores(entry?: { name: string; ms: number }) {
 }
 
 export function GET() {
-  return scores();
+  return withBoard((board) =>
+    Response.json(board.top(), { headers: { "Cache-Control": "no-store" } }),
+  );
 }
 export async function POST(request: Request) {
   const limit = maxTicks + 512;
@@ -42,6 +43,24 @@ export async function POST(request: Request) {
   } catch {
     return new Response(null, { status: 400 });
   }
+  if (data?.action === "start")
+    return withBoard((board) => Response.json({ id: board.start() }));
+  if (data?.action === "finish" && typeof data.id === "string") {
+    return withBoard((board) => {
+      const finish = board.finish(data.id, data.inputs);
+      return finish
+        ? Response.json(finish)
+        : Response.json(
+            { error: "Race timing or replay could not be verified." },
+            { status: 400 },
+          );
+    });
+  }
+  if (data?.action !== "claim" || typeof data.ticket !== "string")
+    return Response.json(
+      { error: "A verified finish is required." },
+      { status: 400 },
+    );
   const name =
     typeof data?.name === "string"
       ? data.name.normalize("NFKC").trim().replace(/\s+/g, " ")
@@ -51,11 +70,12 @@ export async function POST(request: Request) {
       { error: "Use a name of 1–20 letters or numbers." },
       { status: 400 },
     );
-  const ms = verifyLap(data.inputs);
-  if (!ms)
-    return Response.json(
-      { error: "This lap could not be verified." },
-      { status: 400 },
-    );
-  return scores({ name, ms });
+  return withBoard((board) =>
+    board.claim(data.ticket, name)
+      ? Response.json(board.top())
+      : Response.json(
+          { error: "This finish has expired or was already submitted." },
+          { status: 400 },
+        ),
+  );
 }
