@@ -2,7 +2,11 @@ import * as T from "three";
 import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
 import { scenery } from "./scenery";
 import { stops, type Car } from "./town";
-export function world(canvas: HTMLCanvasElement, icons: HTMLElement) {
+export function world(
+  canvas: HTMLCanvasElement,
+  icons: HTMLElement,
+  hit: HTMLButtonElement,
+) {
   const small = innerWidth < 760 || navigator.hardwareConcurrency < 6;
   const renderer = new T.WebGLRenderer({ canvas, antialias: !small });
   renderer.setPixelRatio(Math.min(devicePixelRatio, small ? 1.25 : 1.6));
@@ -56,9 +60,9 @@ export function world(canvas: HTMLCanvasElement, icons: HTMLElement) {
   part(0, 0.66, 0, 2, 0.89, 3.85, gold);
   part(0, 1.14, 0.15, 1.76, 0.86, 2.28, "#214158");
   part(0, 1.56, 0.2, 1.59, 0.18, 1.39, gold);
-  const wheels:T.Mesh[] = [],
-    brakes:ReturnType<typeof part>[] = [],
-    reverse:ReturnType<typeof part>[] = [];
+  const wheels: T.Mesh[] = [],
+    brakes: ReturnType<typeof part>[] = [],
+    reverse: ReturnType<typeof part>[] = [];
   for (const sign of [-1, 1]) {
     for (const [y, z, d] of [
       [1.66, 0.2, 1.15],
@@ -118,6 +122,7 @@ export function world(canvas: HTMLCanvasElement, icons: HTMLElement) {
     scale = 0,
     width = 0,
     height = 0;
+  const touch = matchMedia("(pointer:coarse)");
   const buttons = Array.from(
     icons.querySelectorAll<HTMLElement>("[data-stop]"),
   );
@@ -132,7 +137,9 @@ export function world(canvas: HTMLCanvasElement, icons: HTMLElement) {
     }
     const zoom = driving
       ? Math.min(w / 34, h / 32, 26) / (1 + Math.abs(c.v) * 0.009)
-      : Math.min(w / 128, (h - 150) / 74);
+      : w < 760 || h <= 620
+        ? Math.max(w / 128, h / 84)
+        : Math.min(w / 128, (h - 150) / 74);
     const ease = !driving || !scale || reduced ? 1 : 1 - Math.exp(-6 * dt);
     scale += (Math.max(1, zoom) - scale) * ease;
     cx += ((driving ? c.x + Math.sin(c.yaw) * c.v * 0.26 : 0) - cx) * ease;
@@ -197,12 +204,20 @@ export function world(canvas: HTMLCanvasElement, icons: HTMLElement) {
       }
     }
     renderer.render(scene, camera);
+    if (!driving) {
+      hit.style.left = w / 2 + (c.x - cx) * scale + "px";
+      hit.style.top = h / 2 + ((c.z - cz) * 0.8 - 0.5) * scale + "px";
+    }
     buttons.forEach((button, i) => {
       const s = stops[i],
         x = w / 2 + (s.x - (i < 3 ? 11 : 0) - cx) * scale,
         y = h / 2 + ((s.z - (i < 3 ? 0 : 11) - cz) * 0.8 - 2) * scale;
       button.style.left = x + "px";
-      button.style.top = Math.max(98, y) + "px";
+      button.style.top =
+        Math.max(
+          driving && (w < 900 || touch.matches) ? (h <= 520 ? 124 : 172) : 106,
+          y,
+        ) + "px";
       button.style.visibility =
         driving && (x < 45 || x > w - 45 || y < 15 || y > h - 96)
           ? "hidden"

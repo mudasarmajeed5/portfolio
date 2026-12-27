@@ -1,7 +1,24 @@
 import * as T from "three";
 import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
-import { road, path, closest, bays, bay, pond, type Solid } from "./town";
+import {
+  road,
+  path,
+  lanes,
+  closest,
+  bays,
+  bay,
+  pond,
+  type Solid,
+} from "./town";
 
+// Low rolling hills beyond the level streets.
+export function elevation(x: number, z: number) {
+  const edge = Math.max(0, Math.abs(z) - 37, Math.abs(x) - 60);
+  return (
+    Math.min(1, (edge * edge) / 64) *
+    (1.8 + Math.sin(x * 0.24) * Math.cos(z * 0.18))
+  );
+}
 export function scenery(scene: T.Scene, focus: T.Vector3) {
   let seed = 427;
   const rand = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
@@ -42,6 +59,10 @@ export function scenery(scene: T.Scene, focus: T.Vector3) {
   g.strokeStyle = "#c89e6c";
   g.lineWidth = 2;
   g.stroke();
+  for (const { x, z, w, h } of lanes) {
+    g.fillStyle = "#b9b7ae";
+    g.fillRect(x - w / 2, z - h / 2, w, h);
+  }
   g.beginPath();
   road.forEach((p) => g.lineTo(p.x, p.z));
   g.closePath();
@@ -98,7 +119,7 @@ export function scenery(scene: T.Scene, focus: T.Vector3) {
     angle = 0,
     tilt = 0,
   ) {
-    dummy.position.set(x, y + h / 2, z);
+    dummy.position.set(x, y + h / 2 + elevation(x, z), z);
     dummy.rotation.set(tilt, angle, 0, "YXZ");
     dummy.scale.set(w, h, d);
     dummy.updateMatrix();
@@ -137,8 +158,15 @@ export function scenery(scene: T.Scene, focus: T.Vector3) {
       g.translate(p.x, p.z);
       g.rotate(-angle);
       g.fillStyle = "#fff5dc";
-      g.font = "bold 3px sans-serif";
-      g.fillText("↓", 1, 1);
+      g.beginPath();
+      g.moveTo(1.9, -1.35);
+      g.lineTo(2.65, -0.3);
+      g.lineTo(2.1, -0.3);
+      g.lineTo(2.1, 1);
+      g.lineTo(1.7, 1);
+      g.lineTo(1.7, -0.3);
+      g.lineTo(1.15, -0.3);
+      g.fill();
       g.restore();
     }
   });
@@ -229,8 +257,7 @@ export function scenery(scene: T.Scene, focus: T.Vector3) {
       put(x, 3.3, z + 2.8, 2, 0.14, 0.1, red);
     }
   }
-  exportLandmarks();
-  function exportLandmarks() {
+  {
     house(-51, -17, 0);
     house(-51, 1, 1);
     house(-51, 19, 2);
@@ -266,7 +293,7 @@ export function scenery(scene: T.Scene, focus: T.Vector3) {
         i % 2 ? "#619552" : "#ea8468",
         1,
       );
-  for (const x of [4, 41, 53]) {
+  for (const x of [4, 40, 54]) {
     house(x, 26, 6);
     for (let i = -5; i <= 5; i++) put(x + i, 0, 31, 0.48, 1.4, 0.18, cream);
     put(x, 0.7, 31, 11, 0.23, 0.14, wood);
@@ -310,6 +337,9 @@ export function scenery(scene: T.Scene, focus: T.Vector3) {
     put(x, 3.8, z, 0.62, 0.8, 0.62, cream, 4);
     put(x, 4.6, z, 0.9, 0.4, 0.9, iron, 2);
   }
+  block(30, 14, 9, 0.2);
+  block(-22.5, -15, 18, 0.6);
+  block(-22.5, -1, 18, 0.6);
   for (let i = 0; i < 9; i++) {
     put(26 + i, 0, 14, 0.18, 0.9, 0.18, iron);
     put(26 + i, 0.6, 14, 1, 0.3, 0.16, "#bbc3c5");
@@ -348,10 +378,12 @@ export function scenery(scene: T.Scene, focus: T.Vector3) {
   const map = new T.CanvasTexture(canvas);
   map.colorSpace = T.SRGBColorSpace;
   map.anisotropy = 4;
-  const ground = new T.Mesh(
-    new T.PlaneGeometry(2048 / 12, 2048 / 12),
-    new T.MeshStandardMaterial({ map }),
-  );
+  const terrain = new T.PlaneGeometry(2048 / 12, 2048 / 12, 128, 128);
+  const vertices = terrain.attributes.position;
+  for (let i = 0; i < vertices.count; i++)
+    vertices.setZ(i, elevation(vertices.getX(i), -vertices.getY(i)));
+  terrain.computeVertexNormals();
+  const ground = new T.Mesh(terrain, new T.MeshStandardMaterial({ map }));
   ground.rotation.x = -Math.PI / 2;
   ground.receiveShadow = true;
   scene.add(ground);

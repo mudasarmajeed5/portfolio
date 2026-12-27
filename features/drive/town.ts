@@ -67,13 +67,27 @@ export const bays = stops.map((s, i) => ({
   w: i < 3 ? 6 : 10,
   h: i < 3 ? 10 : 6,
 }));
+// Two residential lanes connect to the main loop.
+export const lanes = [
+  { x: -5, z: 21, w: 5, h: 26 },
+  { x: 47, z: 16, w: 4, h: 32 },
+  { x: 48, z: 33, w: 24, h: 4 },
+];
+export const lane = (x: number, z: number) =>
+  lanes.some((s) => Math.abs(x - s.x) < s.w / 2 && Math.abs(z - s.z) < s.h / 2);
 export const bay = (x: number, z: number) =>
+  lane(x, z) ||
   bays.some((s) => Math.abs(x - s.x) < s.w / 2 && Math.abs(z - s.z) < s.h / 2);
 export const pond = (x: number, z: number) =>
   Math.hypot((x - 22) / 10, (z - 24) / 7);
 export function surface(x: number, z: number, d = closest(x, z).d) {
   if (d < 4) return 1;
-  if (bay(x, z) || d < 5.6 || (Math.abs(x - 22) < 1.7 && Math.abs(z - 24) < 9))
+  if (
+    (x / 6) ** 2 + ((z + 3) / 5) ** 2 < 1 ||
+    bay(x, z) ||
+    d < 5.6 ||
+    (Math.abs(x - 22) < 1.7 && Math.abs(z - 24) < 9)
+  )
     return 0.95;
   if (d < 6.5) return 0.75;
   if (pond(x, z) < 1.25) return 0.4;
@@ -124,7 +138,9 @@ export function advance(
     c.grip += (grip - c.grip) * (1 - Math.exp(-10 * t));
     c.brake = gas * c.v < 0 || keys.has(" ");
     c.drift = keys.has(" ") && Math.abs(c.v) > 6;
-    const target = gas * (gas > 0 ? 20 : -9) * c.grip;
+    const target = keys.has(" ")
+      ? 0
+      : (gas > 0 ? 20 : gas < 0 ? -9 : 0) * c.grip;
     const rate = keys.has(" ") ? 17 : c.brake ? 28 : !gas ? 6 : 12;
     c.v += Math.sign(target - c.v) * Math.min(Math.abs(target - c.v), rate * t);
     c.turn += (steer - c.turn) * (1 - Math.exp(-14 * t));

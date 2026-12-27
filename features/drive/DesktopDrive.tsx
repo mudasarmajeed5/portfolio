@@ -1,5 +1,11 @@
 "use client";
-import { useEffect, useRef, useState, type RefObject } from "react";
+import {
+  useEffect,
+  useEffectEvent,
+  useRef,
+  useState,
+  type RefObject,
+} from "react";
 import { world } from "./world";
 import { advance, spawn, stops } from "./town";
 import { directions, type Destination } from "./drive";
@@ -21,6 +27,8 @@ export default function DesktopDrive({
   onDriving,
   onOpen,
 }: Props) {
+  const activate = useEffectEvent((id: Destination) => onOpen(id));
+  const hit = useRef<HTMLButtonElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
   const keys = useRef(new Set<string>());
   const car = useRef(spawn());
@@ -36,7 +44,7 @@ export default function DesktopDrive({
       })
     )
       return;
-    const view = world(node, icons);
+    const view = world(node, icons, hit.current!);
     icons.classList.add("mapped");
     const frame = requestAnimationFrame(() => setScene(view));
     return () => {
@@ -58,7 +66,7 @@ export default function DesktopDrive({
       c.brake = c.drift = false;
     };
     const tick = (now: number) => {
-      const dt = Math.min(0.1, (now - last) / 1000);
+      const dt = Math.max(0, Math.min(0.1, (now - last) / 1000));
       last = now;
       if (driving) advance(c, held, dt, scene.solids);
       const stop = driving
@@ -73,7 +81,12 @@ export default function DesktopDrive({
             b.toggleAttribute("data-arrived", b.dataset.stop === stop),
           );
       }
-      scene.draw(c, driving, dt, reduced);
+      scene.draw(
+        c,
+        driving,
+        dt,
+        reduced || matchMedia("(prefers-reduced-motion: reduce)").matches,
+      );
       if (driving) frame = requestAnimationFrame(tick);
     };
     const resize = () => {
@@ -92,7 +105,7 @@ export default function DesktopDrive({
       const k = e.key.toLowerCase();
       if (driving && near && ["e", "f"].includes(k)) {
         e.preventDefault();
-        onOpen(near);
+        activate(near);
         return;
       }
       if (!directions.has(k) && !(driving && k === " ")) return;
@@ -114,7 +127,7 @@ export default function DesktopDrive({
       window.removeEventListener("keydown", down);
       window.removeEventListener("keyup", up);
     };
-  }, [scene, driving, paused, reduced, onDriving, onOpen, shortcuts]);
+  }, [scene, driving, paused, reduced, onDriving, shortcuts]);
   function pad(key: string, label: string, icon: string) {
     return (
       <button
@@ -131,6 +144,13 @@ export default function DesktopDrive({
   }
   return (
     <>
+      <button
+        ref={hit}
+        aria-label="Drive the yellow car"
+        hidden={!scene || driving || paused}
+        className={styles.car}
+        onClick={() => onDriving(true)}
+      />
       <canvas ref={canvas} className={styles.world} aria-hidden />
       {scene &&
         !paused &&

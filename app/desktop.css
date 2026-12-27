@@ -1272,3 +1272,21 @@ html {
     translate: 0 -3px;
   }
 }
+@media (max-width: 759px) and (min-height: 621px) {
+  .desktop-session:not(.driving) .desktop-icons.mapped {
+    align-content: space-between;
+    padding: 12vh 0 max(170px, 22vh);
+  }
+}
+@media (max-height: 520px) and (min-width: 560px) {
+  .desktop-session:not(.driving) .desktop-icons.mapped {
+    grid-template-columns: repeat(6, 1fr);
+    align-content: start;
+    padding-top: 56px;
+  }
+  .desktop-session:not(.driving)
+    .desktop-icons.mapped
+    .desktop-shortcut[data-stop] {
+    width: auto;
+  }
+}
