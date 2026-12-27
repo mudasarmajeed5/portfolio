@@ -144,31 +144,6 @@
   .folder-heading h1 {
     margin-bottom: 8px;
   }
-  .project-grid {
-    grid-template-columns: 1fr;
-    padding: 16px 20px 24px;
-    gap: 12px;
-  }
-  .project-grid .file-folder {
-    background: var(--panel);
-    border: 0;
-    border-radius: 24px;
-    padding: 20px;
-    gap: 10px;
-  }
-  .project-grid .folder-art {
-    display: none;
-  }
-  .project-grid .file-folder strong {
-    font-size: 21px;
-  }
-  .project-grid .file-folder small {
-    color: var(--muted);
-  }
-  .project-grid .card-open {
-    padding-top: 6px;
-    font-size: 14px;
-  }
   .project-actions .primary {
     border-radius: 24px;
   }

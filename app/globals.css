@@ -632,23 +632,6 @@ button:hover:not(:disabled) {
   background: var(--panel);
   border-color: var(--line);
 }
-.folder-art {
-  position: relative;
-  color: #eeb85e;
-  display: grid;
-  place-items: center;
-  filter: drop-shadow(0 3px 2px #0002);
-}
-.folder-art > svg:first-child {
-  fill: #eeb85e;
-  stroke: #c98f38;
-}
-.folder-art > svg:last-child {
-  position: absolute;
-  left: 22px;
-  top: 29px;
-  color: #9e6c28;
-}
 .file-folder strong {
   font-size: 14px;
   font-weight: 550;
@@ -1430,14 +1413,6 @@ button:hover:not(:disabled) {
 :root[data-theme="blue"] .app-icon {
   color: color-mix(in srgb, var(--icon) 65%, #182b45);
 }
-.folder-art > svg:first-child {
-  fill: #efc87d;
-  stroke: #b98537;
-}
-.folder-art > svg:last-child {
-  top: 28px;
-  left: 23px;
-}
 .file-toolbar .crumb {
   display: flex;
   align-items: center;
@@ -1667,53 +1642,6 @@ button:hover:not(:disabled) {
   }
 }
 
-/* Portfolio summaries keep the file-manager identity, with useful content at a glance. */
-.project-grid {
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 14px;
-  padding: 20px 28px 30px;
-}
-.project-grid .file-folder {
-  align-items: flex-start;
-  text-align: left;
-  border-color: var(--line);
-  background: color-mix(in srgb, var(--panel) 55%, transparent);
-  padding: 20px;
-  gap: 9px;
-}
-.project-grid .folder-art {
-  transform: scale(0.7);
-  transform-origin: left center;
-  height: 48px;
-}
-.project-grid .file-folder strong {
-  font-size: 19px;
-}
-.project-grid .file-folder small {
-  font-size: 14px;
-  color: var(--accent);
-}
-.project-grid p {
-  font-size: 15px;
-  line-height: 1.65;
-  color: var(--muted);
-  margin: 0;
-}
-.card-tech {
-  font-family: var(--font-geist-mono), monospace;
-  font-size: 13px;
-  color: var(--muted);
-  margin-top: auto;
-  padding-top: 8px;
-}
-.card-open {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  font-size: 14px;
-  color: var(--accent);
-  padding-top: 4px;
-}
 .experience-layout {
   display: grid;
   grid-template-columns: minmax(0, 1.7fr) minmax(170px, 1fr);
@@ -1832,16 +1760,6 @@ button:hover:not(:disabled) {
   }
 }
 @media ((max-width: 759px) or ((pointer: coarse) and (max-height: 500px))) {
-  .project-grid {
-    padding: 16px;
-    gap: 12px;
-  }
-  .project-grid .file-folder {
-    padding: 16px;
-  }
-  .project-grid .file-folder strong {
-    font-size: 18px;
-  }
   .desktop-lock-handle {
     bottom: 0;
     min-height: 26px;
@@ -1855,11 +1773,6 @@ button:hover:not(:disabled) {
   }
   .lock-read-link {
     font-size: 14px;
-  }
-}
-@media (max-width: 480px) {
-  .project-grid {
-    grid-template-columns: 1fr;
   }
 }
 
@@ -2023,12 +1936,6 @@ button:hover:not(:disabled) {
 }
 .app-window {
   width: min(1060px, calc(100vw - 240px));
-}
-.project-grid .file-folder p {
-  font-size: 15px;
-}
-.project-grid .card-tech {
-  font-size: 13px;
 }
 .window-body,
 .file-content {

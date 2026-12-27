@@ -147,22 +147,6 @@ a {
   white-space: nowrap;
   padding-top: 8px;
 }
-.project-grid .file-folder {
-  border-radius: 12px;
-  padding: 24px;
-  gap: 12px;
-  transition: background-color 0.15s ease-out;
-}
-.project-grid .file-folder strong {
-  font-size: 20px;
-  letter-spacing: -0.025em;
-}
-.project-grid .file-folder small {
-  font-size: var(--text-caption);
-}
-.project-grid p {
-  line-height: 1.65;
-}
 .welcome-app {
   padding: var(--space-page) var(--space-page) 0;
 }
@@ -375,12 +359,6 @@ a {
   .folder-heading {
     padding: 24px 20px 8px;
   }
-  .project-grid {
-    padding: 16px 20px 24px;
-  }
-  .project-grid .file-folder {
-    padding: 20px;
-  }
   .welcome-actions {
     align-items: stretch;
   }
@@ -407,20 +385,12 @@ a {
   }
 }
 @media (max-width: 420px) {
-  .project-grid {
-    grid-template-columns: 1fr;
-  }
   .folder-heading {
     flex-wrap: wrap;
     gap: 0;
   }
   .file-home .folder-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .project-grid .file-folder {
-    transition: none;
   }
 }
 

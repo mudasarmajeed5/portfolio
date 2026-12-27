@@ -48,6 +48,7 @@ import {
 } from "lucide-react";
 import dynamic from "next/dynamic";
 import ResumeLink from "./ResumeLink";
+import ProjectFolder from "./ProjectFolder";
 import { useAppearance, themes, accents } from "./hooks/useAppearance";
 import {
   usePortfolioNavigation,
@@ -705,13 +706,16 @@ export default function Portfolio({ projects }: { projects: Project[] }) {
               <>
                 <div className="folder-heading">
                   <div>
-                    <h1>Projects</h1>
-                    <p>
-                      {projects.length} projects · Select a folder to read about
-                      the work.
-                    </p>
+                    <h1>
+                      Projects{" "}
+                      <span className="folder-count">{projects.length}</span>
+                    </h1>
                   </div>
-                  <div className="view-switch">
+                  <div
+                    className="view-switch"
+                    role="group"
+                    aria-label="Project layout"
+                  >
                     <button
                       aria-label="Grid view"
                       aria-pressed={!list}
@@ -737,18 +741,22 @@ export default function Portfolio({ projects }: { projects: Project[] }) {
                       key={p.title}
                       onClick={() => navigate("projects", p.slug)}
                     >
-                      <span className="folder-art">
-                        <Folder size={63} strokeWidth={1.25} />
-                        <Code2 size={20} />
-                      </span>
+                      <ProjectFolder slug={p.slug} />
                       <strong>{p.title}</strong>
                       <small>{p.kind}</small>
+                      <ChevronRight
+                        className="open-project"
+                        size={17}
+                        aria-hidden="true"
+                      />
                       <p>{p.text}</p>
-                      <span className="card-tech">
-                        {p.tech.split("·").slice(0, 3).join(" · ")}
-                      </span>
-                      <span className="card-open">
-                        View project <ChevronRight size={14} />
+                      <span className="project-stack">
+                        {p.tech
+                          .split("·")
+                          .slice(0, 3)
+                          .map((item) => (
+                            <span key={item}>{item.trim()}</span>
+                          ))}
                       </span>
                     </button>
                   ))}
@@ -1205,13 +1213,7 @@ export default function Portfolio({ projects }: { projects: Project[] }) {
             !compact &&
             !hasMaximizedWindow
           }
-          context={
-            front !== "projects"
-              ? "window"
-              : selected
-                ? "project"
-                : "navigation"
-          }
+          context="navigation"
         />
         <button
           inert={overview}
